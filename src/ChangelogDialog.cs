@@ -1,0 +1,192 @@
+using System;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Navigation;
+using Wpf.Ui.Controls;
+using TextBlock = System.Windows.Controls.TextBlock;
+
+namespace ItemViewer
+{
+    // Same changelog window composition as the translation toolbox: FluentWindow, TitleBar,
+    // scrolling stack of CardExpander entries.
+    public static class ChangelogDialog
+    {
+        private static string language = "zh-CN";
+        private static string L(string zh, string en) { return language == "en-US" ? en : zh; }
+
+        // Author details shown on the about page; the address opens in the default browser.
+        internal const string AuthorName = "Richard阿辰";
+        internal const string BilibiliUrl = "https://space.bilibili.com/17479419";
+        internal const string CopyrightNotice = "本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。";
+        internal static Hyperlink AuthorLink { get; private set; }
+
+        private static TextBlock Text(string value, bool secondary = false)
+        {
+            var label = new TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
+            label.SetResourceReference(TextBlock.ForegroundProperty, secondary ? "TextFillColorTertiaryBrush" : "TextFillColorPrimaryBrush");
+            if (secondary) label.FontSize = 12;
+            return label;
+        }
+        private static void AddCard(StackPanel parent, string titleText, string detail, bool expanded, SymbolRegular icon, params string[] changes)
+        {
+            var header = new StackPanel();
+            var title = Text(titleText);
+            title.FontWeight = FontWeights.SemiBold;
+            header.Children.Add(title);
+            header.Children.Add(Text(detail, true));
+            var body = new StackPanel();
+            foreach (string change in changes)
+            {
+                var item = Text("•  " + change);
+                item.Margin = new Thickness(16, 8, 18, 4);
+                body.Children.Add(item);
+            }
+            var card = new CardExpander
+            {
+                Header = header,
+                Icon = new SymbolIcon(icon),
+                Content = body,
+                ContentPadding = new Thickness(0, 4, 0, 12),
+                Margin = new Thickness(0, 0, 0, 10),
+                IsExpanded = expanded
+            };
+            parent.Children.Add(card);
+        }
+        // Same expander shell as AddCard, but the body is a custom element (used for the author link).
+        private static void AddCardContent(StackPanel parent, string titleText, string detail, bool expanded, SymbolRegular icon, UIElement content)
+        {
+            var header = new StackPanel();
+            var title = Text(titleText);
+            title.FontWeight = FontWeights.SemiBold;
+            header.Children.Add(title);
+            header.Children.Add(Text(detail, true));
+            var card = new CardExpander
+            {
+                Header = header,
+                Icon = new SymbolIcon(icon),
+                Content = content,
+                ContentPadding = new Thickness(0, 4, 0, 12),
+                Margin = new Thickness(0, 0, 0, 10),
+                IsExpanded = expanded
+            };
+            parent.Children.Add(card);
+        }
+        private static void OpenAuthorLink(object sender, RequestNavigateEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
+            e.Handled = true;
+        }
+        private static void AddAuthorCard(StackPanel parent)
+        {
+            var body = new StackPanel();
+            var author = Text(L("作者 ID：" + AuthorName, "Author ID: " + AuthorName));
+            author.FontSize = 13;
+            author.Margin = new Thickness(16, 8, 18, 4);
+            body.Children.Add(author);
+            // The page itself carries only the link text; the address is in the tooltip.
+            var account = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(16, 4, 18, 4) };
+            account.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+            account.Inlines.Add(new Run(L("哔哩哔哩：", "Bilibili: ")));
+            AuthorLink = new Hyperlink(new Run(L("点我前往关注", "Follow me on Bilibili")))
+            {
+                NavigateUri = new Uri(BilibiliUrl),
+                ToolTip = BilibiliUrl,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            AuthorLink.RequestNavigate += OpenAuthorLink;
+            account.Inlines.Add(AuthorLink);
+            body.Children.Add(account);
+            var hint = Text(L("点击链接会用默认浏览器打开主页。", "The link opens the page in your default browser."), true);
+            hint.Margin = new Thickness(16, 4, 18, 4);
+            body.Children.Add(hint);
+            AddCardContent(parent, L("作者资料", "Author"), L("制作与维护", "Made and maintained by"), true, SymbolRegular.Person24, body);
+        }
+        private static void AddEntry(StackPanel parent, string version, string date, bool current, params string[] changes)
+        {
+            AddCard(parent, version + (current ? L(" · 本次更新", " · Current release") : ""), date, current,
+                current ? SymbolRegular.ArrowDownload24 : SymbolRegular.History24, changes);
+        }
+
+        public static FluentWindow Create(Window owner, string uiLanguage)
+        {
+            language = uiLanguage == "en-US" ? "en-US" : "zh-CN";
+            var dialog = new FluentWindow
+            {
+                Title = L("更新日志", "Changelog"),
+                Width = 560,
+                Height = 440,
+                MinWidth = 450,
+                MinHeight = 330,
+                Owner = owner,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ExtendsContentIntoTitleBar = true,
+                WindowBackdropType = WindowBackdropType.None
+            };
+            dialog.SetResourceReference(Control.FontFamilyProperty, "TextThemeFontFamily");
+            dialog.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            dialog.SetResourceReference(Control.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var titleBar = new TitleBar { Title = dialog.Title };
+            grid.Children.Add(titleBar);
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, PanningMode = PanningMode.VerticalOnly };
+            Grid.SetRow(scroll, 1);
+            var panel = new StackPanel { Margin = new Thickness(24, 16, 24, 24) };
+            var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
+            intro.Margin = new Thickness(0, 0, 0, 16);
+            panel.Children.Add(intro);
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-04", true,
+                L("版本概览：UI模板 v1，纯界面骨架，Fluent 深色风格，不内置任何业务数据或功能；本版先记录本次概览，历史条目下次更新补录。", "Release overview: UI Template v1, a pure UI skeleton with the Fluent dark style and no embedded business data or features; this entry records the current overview first, earlier entries are backfilled next update."),
+                L("侧栏第一项为“主页”，采用 Fluent 房子图标（Home）。", "The first sidebar entry is Home with the Fluent home icon."),
+                L("默认页内容区完全留空，不放搜索框、卡片、文字或任何业务控件，不含表格、分区、排序或数据检索。", "The default page is left completely empty: no search box, card, text or business control, and no table, sections, sorting or data search."),
+                L("设置页移除“网络与代理”分类及其全部功能，并移除“存储空间”卡片；侧栏固定展开，不提供收起按钮。", "The Settings page removes the Network and proxy section with all its controls and the Storage card; the sidebar stays fixed expanded with no collapse button."),
+                L("背景图片一栏只显示文件名，路径、盘符与文件夹一律不显示。", "The background image row shows only the file name; the path, drive and folder are never shown."),
+                L("关闭窗口 Mica/Acrylic 材料，使用实心深色背景，失去焦点时不再蒙一层灰色。", "Window Mica/Acrylic material is disabled in favor of a solid dark background, so no gray overlay appears when the window loses focus."),
+                L("修复背景不透明度拖动条：点击两侧按钮按小步长调整，不再一次跳到端点。", "Fixes the background opacity slider: the side buttons step in small increments instead of jumping straight to an endpoint."),
+                L("统一重选侧栏、设置、日志与关于各处图标，消除重复并让图标语义与条目对应。", "Icons across the sidebar, settings, changelog and about pages are reselected for a consistent set, removing duplicates and matching each icon to its entry."),
+                L("移除检查更新功能，改为翻译工具箱同款的更新日志窗口；当前版本为 UI模板 v1。", "The check-for-update action is replaced by the same changelog window as the translation toolbox; the current version is UI Template v1."),
+                L("软件名称、窗口标题、托盘提示与关于信息统一为“UI模板”。", "The software name, window title, tray tooltip and about information all read UI Template."));
+            scroll.Content = panel;
+            grid.Children.Add(scroll);
+            dialog.Content = grid;
+            return dialog;
+        }
+
+        public static FluentWindow CreateAbout(Window owner, string uiLanguage)
+        {
+            // Reuse the changelog's exact FluentWindow, TitleBar, ScrollViewer and card composition.
+            var dialog = Create(owner, uiLanguage);
+            dialog.Title = L("关于UI模板", "About UI Template");
+            var grid = (Grid)dialog.Content;
+            ((TitleBar)grid.Children[0]).Title = dialog.Title;
+            var scroll = (ScrollViewer)grid.Children[1];
+            var panel = (StackPanel)scroll.Content;
+            panel.Children.Clear();
+            var intro = Text(L("查看UI模板的版本、项目概况与界面说明。", "Version, overview and interface notes."), true);
+            intro.Margin = new Thickness(0, 0, 0, 16);
+            panel.Children.Add(intro);
+            AddAuthorCard(panel);
+            AddCard(panel, L("版权归属", "Copyright"), L("归属作者所有", "All rights reserved by the author"), true, SymbolRegular.Shield24,
+                L("本作归属 " + AuthorName + "，最终解释权归作者所有。", "This work belongs to " + AuthorName + "; the author holds the final right of interpretation."),
+                L("任何人不得随意修改、转发或魔改本作及其衍生版本。", "No one may modify, redistribute or rework this work or its derivatives without permission."),
+                L("转载、引用或二次分发请先征得作者同意，并保留作者署名与来源。", "Quoting or redistributing requires the author's consent, with the author credit and source kept."),
+                L("作者主页：哔哩哔哩 " + BilibiliUrl, "Author page: Bilibili " + BilibiliUrl));
+            AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.AppGeneric24,
+                L("独立UI模板，界面使用 Fluent 深色风格。", "A standalone UI template with a Fluent dark interface."),
+                L("侧边栏包含主页与设置两个入口。", "The sidebar contains the home page and settings entries."),
+                L("默认页为静态占位，不内置任何业务数据或表格，可在此扩展自己的内容。", "The default page is a static placeholder with no embedded business data or table; extend your own content here."));
+            AddCard(panel, L("界面来源与许可", "Interface and licenses"), L("控件与字体", "Controls and fonts"), false, SymbolRegular.LockClosed24,
+                L("使用 WPF-UI 4.3.0 控件、Fluent 图标与侧栏选中动画。", "Uses WPF-UI 4.3.0 controls, Fluent icons and the sidebar selection animation."),
+                L("WPF-UI 遵循 MIT 许可；MiSans 字体版权归北京小米移动软件有限公司所有。", "WPF-UI follows the MIT license; the MiSans font is copyright Beijing Xiaomi Mobile Software Co., Ltd."),
+                L("运行需要 Windows .NET Framework 4.8。", "Requires Windows .NET Framework 4.8."));
+            return dialog;
+        }
+
+        public static void Show(Window owner, string uiLanguage) { Create(owner, uiLanguage).ShowDialog(); }
+        public static void ShowAbout(Window owner, string uiLanguage) { CreateAbout(owner, uiLanguage).ShowDialog(); }
+    }
+}

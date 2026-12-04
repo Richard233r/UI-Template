@@ -1,0 +1,3 @@
+@echo off
+cd /d "%~dp0"
+start "" "bin\UI模板.exe"

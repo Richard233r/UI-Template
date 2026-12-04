@@ -1,0 +1,19 @@
+# 构建产物与编译中间态
+bin/
+work/
+dist/
+_stage/
+
+# 构建期生成的版本源码
+src/Version.g.cs
+
+# 预览图与自检报告（由 -Verify 生成，非交付源码）
+bin/*.png
+bin/verification.txt
+
+# Visual Studio / 编辑器残留
+*.user
+*.suo
+*.userosscache
+.vs/
+obj/
