@@ -1,0 +1,15 @@
+UI Moments notice
+
+The notification bell icon geometry, bell swing motion, and the pill save-button
+micro-interaction (label roll between idle and done states, press bounce) are
+adapted from the "Bell Toggle" and "Paper Plane Send" examples in the UI Moments
+interactive UI gallery.
+
+Source: https://github.com/guanmo-ai/ui-moments
+Examples: gallery/originals/actions.html (bell-toggle, paper-plane)
+
+License: MIT License, copyright (c) Guanmo contributors.
+
+The paper-plane glyph itself is not bundled with this template: the save button
+keeps only the pill styling and the label/button motion, and the aircraft icon
+has been removed as requested.

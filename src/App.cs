@@ -31,6 +31,7 @@ namespace UiTemplate
         private NavigationView navigation;
         private SettingsController settings;
         private HomePage homePage;
+        private NotificationCenter notifications;
         private NavigationViewItem homeItem, settingsItem;
         public UiTemplateApp(string[] arguments) { args = arguments; Startup += Start; }
         private static object Load(string resource)
@@ -60,8 +61,10 @@ namespace UiTemplate
             navigation = (NavigationView)window.FindName("RootNavigation");
             Microsoft.Xaml.Behaviors.Interaction.GetBehaviors(navigation).Add(new UiTemplate.Behavior.AnimatedNavigationSelectionIndicatorBehavior());
             homeItem = (NavigationViewItem)window.FindName("StartItem"); settingsItem = (NavigationViewItem)window.FindName("SettingsItem");
+            notifications = new NotificationCenter();
+            homePage = new HomePage(notifications);
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
-            homePage = new HomePage();
+            _ = new NotificationController(window, notifications);
             Translate(settings.Values.Language);
             // The sidebar is always expanded: no pane toggle and no automatic collapse.
             homeItem.TargetPageType = typeof(HomePage); settingsItem.TargetPageType = typeof(SettingsPage);

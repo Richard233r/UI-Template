@@ -140,6 +140,11 @@ namespace UiTemplate
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-12-05", true,
+                L("版本概览：UI模板 v4；标题栏新增通知铃与通知面板，主页底部新增暂存 / 保存 / 另存胶囊按钮组。", "Release overview: UI Template v4; a notification bell and panel are added to the title bar, and a stash / save / save-as pill button row is added at the bottom of the home page."),
+                L("通知铃带未读数角标：暂存、保存、另存都会产生一条通知；新通知自动展开面板，面板可收起并记忆该状态，收起后保存只累加未读数、不再自动弹出，手动点击铃铛仍可打开；面板提供「全部已读」。", "The bell shows an unread badge: stash, save and save-as each raise a notification. New notifications open the panel automatically; the panel can be collapsed and that state remembered, after which saves only increment the badge without reopening it, while tapping the bell still opens it manually. The panel offers Mark all as read."),
+                L("底部按钮复刻 ui-moments「Paper Plane Send」的胶囊形态、文字上下滚动与按下回弹动效，按需求去除纸飞机图标，主按钮文字为「保存」；暂存、保存、另存统一该胶囊风格。", "The bottom buttons adapt the ui-moments \"Paper Plane Send\" pill shape, label roll and press-bounce motion; the aircraft icon is removed as requested, the primary button reads Save, and stash / save / save-as share the same pill style."),
+                L("铃铛图标几何、摆动动画与按钮动效参考 ui-moments 画廊（MIT 许可），来源与许可声明见 licenses 目录。", "The bell geometry, swing animation and button motion are adapted from the ui-moments gallery (MIT license); the source and notice are in the licenses folder."));
+            AddEntry(panel, "v3", "2026-12-05", false,
                 L("版本概览：UI模板 v3；默认应用图标更换为公文包图标，去除原有人物头像图标。", "Release overview: UI Template v3; the default application icon is replaced with a briefcase icon, removing the previous portrait icon."),
                 L("新图标封装为多尺寸 ICO（16/24/32/48/64/128/256），窗口、任务栏与 EXE 属性共用同一图标。", "The new icon is packaged as a multi-size ICO (16/24/32/48/64/128/256); the window, taskbar and EXE properties share the same icon."),
                 L("图标取自 Material Design Icons（Pictogrammers，MIT 许可），来源与许可声明见 licenses 目录。", "The icon is from Material Design Icons by Pictogrammers (MIT license); the source and license notice are in the licenses folder."));
