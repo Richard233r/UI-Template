@@ -62,7 +62,7 @@ namespace UiTemplate
             Microsoft.Xaml.Behaviors.Interaction.GetBehaviors(navigation).Add(new UiTemplate.Behavior.AnimatedNavigationSelectionIndicatorBehavior());
             homeItem = (NavigationViewItem)window.FindName("StartItem"); settingsItem = (NavigationViewItem)window.FindName("SettingsItem");
             notifications = new NotificationCenter();
-            homePage = new HomePage(notifications);
+            homePage = new HomePage();
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
             _ = new NotificationController(window, notifications);
             Translate(settings.Values.Language);
