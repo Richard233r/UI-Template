@@ -1,17 +1,14 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 
-namespace ItemViewer
+namespace UiTemplate
 {
     // 纯 UI 模板的默认页面：内容区完全留空，
     // 不放搜索框、卡片、文字或任何业务控件，供后续自行扩展。
-    public sealed class ItemListPage : Page
+    public sealed class HomePage : Page
     {
-        private readonly ViewerSettings settings;
-
-        public ItemListPage(Window target, ViewerSettings preferences, string dataDirectory)
+        public HomePage()
         {
-            settings = preferences;
             Content = new Grid();
         }
 

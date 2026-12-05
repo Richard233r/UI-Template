@@ -14,7 +14,7 @@ using Microsoft.Xaml.Behaviors;
 using Wpf.Ui.Controls;
 using Border = System.Windows.Controls.Border;
 
-namespace ItemViewer.Behavior;
+namespace UiTemplate.Behavior;
 
 /// <summary>
 /// 为 NavigationView 的选中指示条添加类似 WinUI 的跨菜单项滑动动画。

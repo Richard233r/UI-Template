@@ -1,6 +1,6 @@
 # UI模板（UI-Template）
 
-WPF + .NET Framework 4.8 纯界面骨架，Fluent 深色风格，不内置任何业务数据或功能。侧栏固定展开，只有“主页”和底部的“设置”两个入口。当前版本为 UI模板 v1，版本号见 `version.txt`，同时显示在窗口标题、关于窗口与更新日志里。
+WPF + .NET Framework 4.8 纯界面骨架，Fluent 深色风格，不内置任何业务数据或功能。侧栏固定展开，只有“主页”和底部的“设置”两个入口。版本号见 `version.txt`，同时显示在窗口标题、关于窗口与更新日志里；代码内部命名与配置目录均为中性模板标识（UiTemplate）。
 
 ## 保留的界面
 
@@ -26,7 +26,7 @@ work/        编译期生成的资源包
 ## 源码说明
 
 - `src/App.cs`：窗口启动、导航装配、语言切换与自动验证。
-- `src/ItemListPage.cs`：默认空白占位页（内容区留空，无控件与文案）。
+- `src/HomePage.cs`：默认空白占位页（内容区留空，无控件与文案）。
 - `src/SettingsController.cs`：设置读写、背景图片、托盘、设置页滚动。
 - `src/SettingsRendering.cs`：设置页的五张卡片。
 - `src/ChangelogDialog.cs`：更新日志与关于窗口。
@@ -37,7 +37,7 @@ work/        编译期生成的资源包
 
 运行 `bin/UI模板.exe`，或双击 `Run.cmd`。界面库、依赖和字体全部嵌入同一个 EXE，运行不需要同目录 DLL、配置、字体或源码。需要 Windows 自带的 .NET Framework 4.8。
 
-设置保存在 `%LOCALAPPDATA%/ItemViewer/settings.xml`。背景图片保留在原路径，解码后释放文件。托盘默认关闭；启用后右键图标退出，双击恢复窗口。
+设置保存在 `%LOCALAPPDATA%/UiTemplate/settings.xml`。背景图片保留在原路径，解码后释放文件。托盘默认关闭；启用后右键图标退出，双击恢复窗口。
 
 ## 构建
 
@@ -53,7 +53,7 @@ Build.cmd -Bump -Verify -Package      # 或 pwsh -File Build.ps1 -Bump -Verify -
 
 - `version.txt` 保存当前版本，`Build.ps1` 每次构建把它写入 `src/Version.g.cs`，程序集版本、窗口标题、关于与更新日志都读这个常量。
 - `-Bump` 先递增版本号再构建；`-Package` 同时产出两种交付：源码包 `UI模板-v<版本>-源码.zip`，以及独立版文件夹 `UI模板-v<版本>-独立版/`（里面只有 `UI模板.exe` 与 `使用说明.txt`，双击即用，不依赖同目录文件）。
-- 可用环境变量 `ITEMVIEWER_PACKAGE_DIR` 指定打包输出目录。
+- 可用环境变量 `UITEMPLATE_PACKAGE_DIR` 指定打包输出目录。
 
 验证模式使用独立临时配置，不更改用户现有设置。报告和预览不是交付文件。
 

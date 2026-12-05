@@ -7,7 +7,7 @@ using System.Windows.Media;
 using Wpf.Ui.Controls;
 using MessageBox = System.Windows.MessageBox;
 
-namespace ItemViewer
+namespace UiTemplate
 {
     // Settings cards built from Fluent cards, expanders, toggles and buttons.
     // Network proxy and storage sections are intentionally absent from this build.

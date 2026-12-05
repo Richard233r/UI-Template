@@ -9,16 +9,16 @@ using System.Windows.Media.Imaging;
 using System.Windows.Input;
 using System.Xml.Linq;
 
-namespace ItemViewer
+namespace UiTemplate
 {
-    public sealed class ViewerSettings
+    public sealed class TemplateSettings
     {
         public string Language = "zh-CN", ImagePath = "", Stretch = "UniformToFill";
         public bool BackgroundEnabled, ExitToTray;
         public double Opacity = 0.35;
-        public static ViewerSettings Load(string path)
+        public static TemplateSettings Load(string path)
         {
-            ViewerSettings s = new ViewerSettings();
+            TemplateSettings s = new TemplateSettings();
             if (!File.Exists(path)) return s;
             XElement e = XElement.Load(path);
             s.Language = (string)e.Element("Language") ?? s.Language;
@@ -44,7 +44,7 @@ namespace ItemViewer
     public sealed partial class SettingsController : IDisposable
     {
         private readonly Window window;
-        private readonly ViewerSettings settings;
+        private readonly TemplateSettings settings;
         private readonly string configPath;
         private readonly Action<string> translateNavigation;
         private readonly StackPanel content;
@@ -57,13 +57,13 @@ namespace ItemViewer
         public FrameworkElement Page { get; private set; }
         public ScrollViewer Scroll { get { return scroll; } }
         public int SectionCount { get; private set; }
-        public ViewerSettings Values { get { return settings; } }
-        public string DataDirectory { get { return Path.GetDirectoryName(configPath); } }
+        public TemplateSettings Values { get { return settings; } }
+        public string ConfigDirectory { get { return Path.GetDirectoryName(configPath); } }
         public SettingsController(Window target, Action<string> translate, bool verification)
         {
             window = target; translateNavigation = translate;
-            configPath = Path.Combine(verification ? Path.Combine(Path.GetTempPath(), "ItemViewer-verify-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ItemViewer"), "settings.xml");
-            try { settings = ViewerSettings.Load(configPath); } catch { settings = new ViewerSettings(); }
+            configPath = Path.Combine(verification ? Path.Combine(Path.GetTempPath(), "UiTemplate-verify-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UiTemplate"), "settings.xml");
+            try { settings = TemplateSettings.Load(configPath); } catch { settings = new TemplateSettings(); }
             background = (Image)window.FindName("BackgroundImage");
             using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("App.Pages.CommonSettingsPage.xaml")) Page = (FrameworkElement)System.Windows.Markup.XamlReader.Load(stream);
             scroll = (ScrollViewer)Page;
@@ -178,11 +178,11 @@ namespace ItemViewer
             if (SectionCount != 5) throw new Exception("Expected five application settings cards.");
             if (ShortImageName("C:\\folder\\wallpaper.png") != "wallpaper.png") throw new Exception("Background image shows a full path.");
             if (ShortImageName("") != "" || ShortImageName(null) != "") throw new Exception("Empty background path is not handled.");
-            string testPath = Path.Combine(DataDirectory, "roundtrip.xml");
-            ViewerSettings sample = new ViewerSettings { Language = "en-US", Opacity = 0.73, BackgroundEnabled = true, ExitToTray = true, Stretch = "Uniform", ImagePath = "C:\\example.png" };
+            string testPath = Path.Combine(ConfigDirectory, "roundtrip.xml");
+            TemplateSettings sample = new TemplateSettings { Language = "en-US", Opacity = 0.73, BackgroundEnabled = true, ExitToTray = true, Stretch = "Uniform", ImagePath = "C:\\example.png" };
             try
             {
-                sample.Save(testPath); ViewerSettings restored = ViewerSettings.Load(testPath);
+                sample.Save(testPath); TemplateSettings restored = TemplateSettings.Load(testPath);
                 if (restored.Language != sample.Language || restored.Opacity != sample.Opacity || !restored.ExitToTray || restored.ImagePath != sample.ImagePath || restored.Stretch != sample.Stretch || !restored.BackgroundEnabled) throw new Exception("Settings round-trip failed.");
                 settings.Language = "en-US"; translateNavigation(settings.Language); Render();
                 if (((TextBlock)content.Children[0]).Text != "Software settings") throw new Exception("English UI did not apply.");
@@ -190,7 +190,7 @@ namespace ItemViewer
                 byte[] pixels = new byte[] { 20, 90, 180, 255 };
                 BitmapSource source = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, pixels, 4);
                 PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(source));
-                string imagePath = Path.Combine(DataDirectory, "test-background.png");
+                string imagePath = Path.Combine(ConfigDirectory, "test-background.png");
                 using (Stream output = File.Create(imagePath)) encoder.Save(output);
                 settings.ImagePath = imagePath; settings.BackgroundEnabled = true; settings.Opacity = 0.73;
                 ApplyBackground();
@@ -207,7 +207,7 @@ namespace ItemViewer
                 if (tray == null || !tray.Visible || tray.ContextMenuStrip.Items.Count != 2) throw new Exception("Tray initialization failed.");
                 Dispose();
             }
-            finally { if (File.Exists(testPath)) File.Delete(testPath); if (Directory.Exists(DataDirectory)) Directory.Delete(DataDirectory, false); }
+            finally { if (File.Exists(testPath)) File.Delete(testPath); if (Directory.Exists(ConfigDirectory)) Directory.Delete(ConfigDirectory, false); }
         }
     }
 }

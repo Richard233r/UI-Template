@@ -8,7 +8,7 @@ using System.Windows.Navigation;
 using Wpf.Ui.Controls;
 using TextBlock = System.Windows.Controls.TextBlock;
 
-namespace ItemViewer
+namespace UiTemplate
 {
     // Same changelog window composition as the translation toolbox: FluentWindow, TitleBar,
     // scrolling stack of CardExpander entries.
@@ -139,8 +139,12 @@ namespace ItemViewer
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-04", true,
-                L("版本概览：UI模板 v1，纯界面骨架，Fluent 深色风格，不内置任何业务数据或功能；本版先记录本次概览，历史条目下次更新补录。", "Release overview: UI Template v1, a pure UI skeleton with the Fluent dark style and no embedded business data or features; this entry records the current overview first, earlier entries are backfilled next update."),
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-05", true,
+                L("版本概览：UI模板 v2，纯界面骨架，Fluent 深色风格；本版清除旧业务遗留的内部命名、类名与配置目录标识，代码与目录均为中性模板，不含任何模组、物品查看或数据加载逻辑。", "Release overview: UI Template v2, a pure Fluent-dark skeleton; this release removes legacy internal names, class names and config-folder labels from the old product, so the code and folders are neutral template identifiers with no mod, item-viewer or data-loading logic."),
+                L("内部命名由旧的物品查看器标识统一改为模板标识（UiTemplate），默认主页与设置占位页相应更名为 HomePage、SettingsPage。", "Internal identifiers are renamed from the old item-viewer label to the neutral UiTemplate label; the home and settings placeholder pages are renamed HomePage and SettingsPage."),
+                L("配置目录、临时文件与打包环境变量同步改为中性模板标识；界面可见内容与上一版保持一致。", "The config folder, temp files and packaging environment variable use neutral template labels; the visible interface is unchanged from the previous release."));
+            AddEntry(panel, "v1", "2026-12-04", false,
+                L("版本概览：UI模板 v1，纯界面骨架，Fluent 深色风格，不内置任何业务数据或功能。", "Release overview: UI Template v1, a pure UI skeleton with the Fluent dark style and no embedded business data or features."),
                 L("侧栏第一项为“主页”，采用 Fluent 房子图标（Home）。", "The first sidebar entry is Home with the Fluent home icon."),
                 L("默认页内容区完全留空，不放搜索框、卡片、文字或任何业务控件，不含表格、分区、排序或数据检索。", "The default page is left completely empty: no search box, card, text or business control, and no table, sections, sorting or data search."),
                 L("设置页移除“网络与代理”分类及其全部功能，并移除“存储空间”卡片；侧栏固定展开，不提供收起按钮。", "The Settings page removes the Network and proxy section with all its controls and the Storage card; the sidebar stays fixed expanded with no collapse button."),

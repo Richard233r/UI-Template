@@ -11,7 +11,7 @@ $version = [int]((Get-Content -LiteralPath $versionFile -Raw).Trim())
 if ($Bump) { $version = $version + 1; Set-Content -LiteralPath $versionFile -Value $version }
 $versionSource = Join-Path $sourceDir 'Version.g.cs'
 $versionCode = @"
-namespace ItemViewer
+namespace UiTemplate
 {
     internal static class AppVersion
     {
@@ -27,14 +27,14 @@ $compilerPath = Join-Path $projectRoot 'tools/roslyn/csc.exe'
 $frameworkDir = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $wpfDir = Join-Path $frameworkDir 'WPF'
 $exePath = Join-Path $outputDir 'UI模板.exe'
-$compilerArgs = @('/nologo', '/langversion:latest', '/nullable:enable', '/nowarn:CS8618,CS8622,CS8600,CS8601,CS8602,CS8603,CS8604,CS8625,CS8632', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001', '/main:ItemViewer.Bootstrap', ('/out:' + $exePath))
+$compilerArgs = @('/nologo', '/langversion:latest', '/nullable:enable', '/nowarn:CS8618,CS8622,CS8600,CS8601,CS8602,CS8603,CS8604,CS8625,CS8632', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001', '/main:UiTemplate.Bootstrap', ('/out:' + $exePath))
 foreach ($assembly in @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll')) { $compilerArgs += '/reference:' + (Join-Path $wpfDir $assembly) }
 $compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.Xaml.dll')
 $compilerArgs += '/reference:System.Xml.Linq.dll'
 $compilerArgs += '/reference:System.Windows.Forms.dll'
 $compilerArgs += '/reference:System.Drawing.dll'
 $fontPath = Join-Path $projectRoot 'assets/MiSans-Regular.ttf'
-$fontResources = Join-Path $projectRoot 'work/ItemViewer.g.resources'
+$fontResources = Join-Path $projectRoot 'work/UiTemplate.g.resources'
 New-Item -ItemType Directory -Path (Split-Path $fontResources) -Force | Out-Null
 $writer = New-Object System.Resources.ResourceWriter($fontResources)
 $fontStream = [IO.File]::OpenRead($fontPath)
@@ -50,7 +50,7 @@ foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
 foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
-foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','HomePage.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -60,12 +60,12 @@ if ($Verify) {
     if(Test-Path -LiteralPath $report){ Remove-Item -LiteralPath $report }
     $process = Start-Process -FilePath $exePath -ArgumentList '--verify' -PassThru -WindowStyle Hidden
     if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Verification timed out.' }
-    if ($process.ExitCode -ne 0) { if(Test-Path -LiteralPath $report){Get-Content -LiteralPath $report}; $startupError = Join-Path ([IO.Path]::GetTempPath()) 'ItemViewer-startup-error.txt'; if(Test-Path -LiteralPath $startupError){Get-Content -LiteralPath $startupError}; throw ('Verification failed: ' + $process.ExitCode) }
+    if ($process.ExitCode -ne 0) { if(Test-Path -LiteralPath $report){Get-Content -LiteralPath $report}; $startupError = Join-Path ([IO.Path]::GetTempPath()) 'UiTemplate-startup-error.txt'; if(Test-Path -LiteralPath $startupError){Get-Content -LiteralPath $startupError}; throw ('Verification failed: ' + $process.ExitCode) }
     Get-Content -LiteralPath $report
 }
 if ($Package) {
     # Every update ships a fresh package carrying its own version in the file name.
-    $packageDir = if ($env:ITEMVIEWER_PACKAGE_DIR) { $env:ITEMVIEWER_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
+    $packageDir = if ($env:UITEMPLATE_PACKAGE_DIR) { $env:UITEMPLATE_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
     New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
     $stage = Join-Path $packageDir ('_stage/UI模板-v' + $version + '-源码')
     if (Test-Path -LiteralPath (Join-Path $packageDir '_stage')) { Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force }
@@ -90,7 +90,7 @@ UI模板 v$version 独立版
 1. 本文件夹里只有 UI模板.exe，双击即可运行，不需要安装。
 2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
 3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
-4. 设置保存在 %LOCALAPPDATA%\ItemViewer\settings.xml，与 EXE 所在位置无关，换文件夹不影响已有设置。
+4. 设置保存在 %LOCALAPPDATA%\UiTemplate\settings.xml，与 EXE 所在位置无关，换文件夹不影响已有设置。
 5. 作者：Richard阿辰
 
 版权归属：本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。

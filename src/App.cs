@@ -12,27 +12,27 @@ using System.Linq;
 using Wpf.Ui.Controls;
 
 [assembly: AssemblyTitle("UI模板")]
-[assembly: AssemblyVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
-[assembly: AssemblyFileVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyFileVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
 [assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
 
-namespace ItemViewer
+namespace UiTemplate
 {
     public static class Entry
     {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        public static int Run(string[] args) { return new ItemViewerApp(args).Run(); }
+        public static int Run(string[] args) { return new UiTemplateApp(args).Run(); }
     }
-    public sealed class PreferencesPage : Page { }
-    public sealed class ItemViewerApp : Application
+    public sealed class SettingsPage : Page { }
+    public sealed class UiTemplateApp : Application
     {
         private readonly string[] args;
         private FluentWindow window;
         private NavigationView navigation;
         private SettingsController settings;
-        private ItemListPage itemsPage;
+        private HomePage homePage;
         private NavigationViewItem homeItem, settingsItem;
-        public ItemViewerApp(string[] arguments) { args = arguments; Startup += Start; }
+        public UiTemplateApp(string[] arguments) { args = arguments; Startup += Start; }
         private static object Load(string resource)
         {
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)) return XamlReader.Load(stream);
@@ -58,17 +58,17 @@ namespace ItemViewer
                 ((TitleBar)window.FindName("WindowTitleBar")).Icon = new ImageIcon { Source = icon };
             }
             navigation = (NavigationView)window.FindName("RootNavigation");
-            Microsoft.Xaml.Behaviors.Interaction.GetBehaviors(navigation).Add(new ItemViewer.Behavior.AnimatedNavigationSelectionIndicatorBehavior());
+            Microsoft.Xaml.Behaviors.Interaction.GetBehaviors(navigation).Add(new UiTemplate.Behavior.AnimatedNavigationSelectionIndicatorBehavior());
             homeItem = (NavigationViewItem)window.FindName("StartItem"); settingsItem = (NavigationViewItem)window.FindName("SettingsItem");
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
-            itemsPage = new ItemListPage(window, settings.Values, settings.DataDirectory);
+            homePage = new HomePage();
             Translate(settings.Values.Language);
             // The sidebar is always expanded: no pane toggle and no automatic collapse.
-            homeItem.TargetPageType = typeof(ItemListPage); settingsItem.TargetPageType = typeof(PreferencesPage);
-            navigation.SetServiceProvider(new PageProvider(itemsPage, settings.Page));
+            homeItem.TargetPageType = typeof(HomePage); settingsItem.TargetPageType = typeof(SettingsPage);
+            navigation.SetServiceProvider(new PageProvider(homePage, settings.Page));
             // NavigationView performs selection, page caching, transitions and keyboard navigation.
-            window.Show(); if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Home navigation failed.");
-            if (Array.IndexOf(args, "--settings") >= 0 && !navigation.Navigate(typeof(PreferencesPage), null)) throw new Exception("Settings navigation failed.");
+            window.Show(); if (!navigation.Navigate(typeof(HomePage), null)) throw new Exception("Home navigation failed.");
+            if (Array.IndexOf(args, "--settings") >= 0 && !navigation.Navigate(typeof(SettingsPage), null)) throw new Exception("Settings navigation failed.");
             if (Array.IndexOf(args, "--verify") >= 0) Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         private void Translate(string language)
@@ -77,7 +77,7 @@ namespace ItemViewer
             homeItem.Content = en ? "Home" : "主页"; settingsItem.Content = en ? "Settings" : "设置";
             window.Title = AppVersion.Label(en);
             ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
-            if (itemsPage != null) itemsPage.RenderLanguage();
+            if (homePage != null) homePage.RenderLanguage();
         }
         private void Capture(string name) { CaptureElement((FrameworkElement)window.Content, name); }
         private void CaptureElement(FrameworkElement root, string name)
@@ -99,7 +99,7 @@ namespace ItemViewer
                 if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
                 if (((SymbolIcon)homeItem.Icon).Symbol != SymbolRegular.Home24) throw new Exception("Sidebar icon is not the home icon.");
                 if (navigation.PaneDisplayMode != NavigationViewPaneDisplayMode.Left || !navigation.IsPaneOpen) throw new Exception("The sidebar is not fixed in expanded mode.");
-                if (!navigation.Navigate(typeof(PreferencesPage), null)) throw new Exception("Settings navigation failed.");
+                if (!navigation.Navigate(typeof(SettingsPage), null)) throw new Exception("Settings navigation failed.");
                 await Task.Delay(600); window.UpdateLayout();
                 if (!settings.Page.IsLoaded || settings.Page.ActualWidth < 100 || settings.Page.ActualHeight < 100) throw new Exception("Settings page is not visible.");
                 settings.Verify();
@@ -130,10 +130,10 @@ namespace ItemViewer
                 settings.PreviewBackground("", false);
                 File.Delete(sampleBackground);
                 await Task.Delay(150);
-                if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Default page navigation failed.");
+                if (!navigation.Navigate(typeof(HomePage), null)) throw new Exception("Default page navigation failed.");
                 await Task.Delay(600); window.UpdateLayout();
-                if (itemsPage.Content == null || itemsPage.ActualWidth < 100 || itemsPage.ActualHeight < 100) throw new Exception("Default page is not visible.");
-                itemsPage.Verify(); Capture("item-list-preview.png");
+                if (homePage.Content == null || homePage.ActualWidth < 100 || homePage.ActualHeight < 100) throw new Exception("Default page is not visible.");
+                homePage.Verify(); Capture("home-preview.png");
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
@@ -175,9 +175,9 @@ namespace ItemViewer
             return false;
         }
         private sealed class PageProvider : IServiceProvider        {
-            private readonly Page items, preferences;
-            public PageProvider(Page itemList, FrameworkElement settings) { items = itemList; preferences = new PreferencesPage { Content = settings }; }
-            public object GetService(Type type) { if (type == typeof(ItemListPage)) return items; if (type == typeof(PreferencesPage)) return preferences; return null; }
+            private readonly Page home, preferences;
+            public PageProvider(Page homePage, FrameworkElement settings) { home = homePage; preferences = new SettingsPage { Content = settings }; }
+            public object GetService(Type type) { if (type == typeof(HomePage)) return home; if (type == typeof(SettingsPage)) return preferences; return null; }
         }
     }
 }

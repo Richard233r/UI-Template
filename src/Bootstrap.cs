@@ -2,7 +2,7 @@
 using System.IO;
 using System.Reflection;
 
-namespace ItemViewer
+namespace UiTemplate
 {
     // Dependencies are embedded so the user receives only one executable.
     public static class Bootstrap
@@ -14,7 +14,7 @@ namespace ItemViewer
             try { return Entry.Run(args); }
             catch (Exception ex)
             {
-                string file = Path.Combine(Path.GetTempPath(), "ItemViewer-startup-error.txt");
+                string file = Path.Combine(Path.GetTempPath(), "UiTemplate-startup-error.txt");
                 File.WriteAllText(file, ex.ToString());
                 if (Array.IndexOf(args, "--verify") < 0) System.Windows.MessageBox.Show("启动失败，详情：\n" + file + "\n" + ex.Message);
                 return 1;
