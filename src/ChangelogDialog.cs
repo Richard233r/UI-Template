@@ -140,6 +140,10 @@ namespace UiTemplate
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-12-05", true,
+                L("版本概览：UI模板 v3；默认应用图标更换为公文包图标，去除原有人物头像图标。", "Release overview: UI Template v3; the default application icon is replaced with a briefcase icon, removing the previous portrait icon."),
+                L("新图标封装为多尺寸 ICO（16/24/32/48/64/128/256），窗口、任务栏与 EXE 属性共用同一图标。", "The new icon is packaged as a multi-size ICO (16/24/32/48/64/128/256); the window, taskbar and EXE properties share the same icon."),
+                L("图标取自 Material Design Icons（Pictogrammers，MIT 许可），来源与许可声明见 licenses 目录。", "The icon is from Material Design Icons by Pictogrammers (MIT license); the source and license notice are in the licenses folder."));
+            AddEntry(panel, "v2", "2026-12-05", false,
                 L("版本概览：UI模板 v2，纯界面骨架，Fluent 深色风格；本版清除旧业务遗留的内部命名、类名与配置目录标识，代码与目录均为中性模板，不含任何模组、物品查看或数据加载逻辑。", "Release overview: UI Template v2, a pure Fluent-dark skeleton; this release removes legacy internal names, class names and config-folder labels from the old product, so the code and folders are neutral template identifiers with no mod, item-viewer or data-loading logic."),
                 L("内部命名由旧的物品查看器标识统一改为模板标识（UiTemplate），默认主页与设置占位页相应更名为 HomePage、SettingsPage。", "Internal identifiers are renamed from the old item-viewer label to the neutral UiTemplate label; the home and settings placeholder pages are renamed HomePage and SettingsPage."),
                 L("配置目录、临时文件与打包环境变量同步改为中性模板标识；界面可见内容与上一版保持一致。", "The config folder, temp files and packaging environment variable use neutral template labels; the visible interface is unchanged from the previous release."));
