@@ -68,7 +68,7 @@ namespace UiTemplate
             using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("App.Pages.CommonSettingsPage.xaml")) Page = (FrameworkElement)System.Windows.Markup.XamlReader.Load(stream);
             scroll = (ScrollViewer)Page;
             content = (StackPanel)Page.FindName("SettingsContent");
-            navigationViewport = (FrameworkElement)window.FindName("RootNavigation");
+            navigationViewport = (FrameworkElement)window.FindName("PageHost");
             navigationViewport.SizeChanged += delegate { ResizeScrollViewport(); };
             window.Loaded += delegate { ResizeScrollViewport(); };
             // Wheel events inside cards and expanders bubble up; scroll the page itself so the
@@ -109,7 +109,7 @@ namespace UiTemplate
         private void Heading(string title)
         {
             TextBlock heading = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 18, Margin = new Thickness(0, 0, 0, 12) };
-            heading.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+            heading.Foreground = (Brush)Application.Current.Resources["InkBrush"];
             content.Children.Add(heading);
         }
         private ComboBox Combo(string[] names, string[] values, string selected, Action<string> changed)

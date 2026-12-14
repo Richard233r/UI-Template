@@ -32,7 +32,7 @@ namespace UiTemplate
         private System.Windows.Controls.TextBlock Text(string value, bool secondary)
         {
             var text = new System.Windows.Controls.TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
-            text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, secondary ? "TextFillColorTertiaryBrush" : "TextFillColorPrimaryBrush");
+            text.Foreground = secondary ? (Brush)Application.Current.Resources["Ink3Brush"] : (Brush)Application.Current.Resources["InkBrush"];
             if (secondary) { text.FontSize = 12; text.Margin = new Thickness(0, 4, 0, 0); }
             return text;
         }
@@ -48,9 +48,9 @@ namespace UiTemplate
             if (element != null) element.Margin = new Thickness(16, 0, 36, 0);
             content.Children.Add(new CardControl { Margin = new Thickness(0, 0, 0, 12), Header = Header(title, description), Icon = new SymbolIcon(symbol), Content = control });
         }
-        private ToggleSwitch Switch(bool value, Action<bool> changed)
+        private ToggleButton Switch(bool value, Action<bool> changed)
         {
-            var toggle = new ToggleSwitch { IsChecked = value, VerticalAlignment = VerticalAlignment.Center };
+            var toggle = new ToggleButton { Style = (Style)Application.Current.Resources["GlassSwitch"], IsChecked = value, VerticalAlignment = VerticalAlignment.Center };
             toggle.Checked += delegate { if (!loading) changed(true); };
             toggle.Unchecked += delegate { if (!loading) changed(false); }; return toggle;
         }

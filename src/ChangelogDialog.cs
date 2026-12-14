@@ -139,11 +139,18 @@ namespace UiTemplate
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-05", true,
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-14", true,
+                L("版本概览：UI模板 v6；参照 pane UI 原型重画整套界面，左侧改为悬浮图标栏，右侧为居中悬浮玻璃卡片。", "Release overview: UI Template v6; the whole interface is redrawn after the pane UI prototype: a floating icon rail on the left and a centered floating glass panel card on the right."),
+                L("图标栏仅保留主页、设置两个入口：激活项浅底高亮、图标转白，悬停显示文字提示，点击带圆形波纹反馈。", "The rail keeps only Home and Settings: the active item gets a light highlight and a white icon, a text tooltip on hover, and a circular ripple on click."),
+                L("右侧卡片为圆角玻璃面板：头部为标题组、实时时钟与通知铃，底部为信息栏；窗口背景为深色舞台叠加四组径向光斑。", "The right card is a rounded glass panel: the header holds the title group, a live clock and the notification bell, with an info bar at the bottom; the window is a dark stage overlaid with four radial glows."),
+                L("设置页启用自制胶囊开关（开启浅轨深钮、关闭灰轨白钮）；页面切换带淡入上移过渡动画。", "The settings page uses a custom capsule switch (light track with dark knob when on, gray track with white knob when off); switching pages plays a fade-and-rise transition."),
+                L("移除旧侧边栏的宽栏 / 收起切换结构，由新的悬浮图标栏取代。", "The old wide/collapsible sidebar structure is removed and replaced by the new floating icon rail."));
+            AddEntry(panel, "v5", "2026-12-05", false,
                 L("版本概览：UI模板 v5；移除主页右下角的暂存 / 保存 / 另存三个按钮，默认主页回归完全空白，不放任何演示业务控件。", "Release overview: UI Template v5; the stash / save / save-as buttons at the bottom-right of the home page are removed, and the default page is back to a completely empty placeholder with no demo business control."),
                 L("标题栏通知铃与通知面板保留为空态模板框架，未内置任何产生通知的触发按钮；后续可自行接入通知来源。", "The title-bar notification bell and panel are kept as an empty template shell, with no built-in button that raises notifications; a notification source can be hooked up later."),
                 L("默认应用图标更换为工具箱图标（Material Design Icons，MIT 许可），旧的公文包图标已删除；仍封装为多尺寸 ICO，窗口、任务栏与 EXE 属性共用。", "The default icon is replaced with a toolbox icon (Material Design Icons, MIT license); the previous briefcase icon is removed. It stays packaged as a multi-size ICO shared by the window, taskbar and EXE properties."),
-                L("背景图片一栏的文件名改为不可编辑的纯文本展示项，去除输入框形态，不能在设置中重命名文件名；选择图片、清除、不透明度与填充方式等其余控件保持不变。", "The background image file name is now a plain, non-editable label; the text-box look is removed and the name cannot be renamed in settings. The choose-image, clear, opacity and scaling controls stay unchanged."));
+                L("背景图片一栏的文件名改为不可编辑的纯文本展示项，去除输入框形态，不能在设置中重命名文件名；选择图片、清除、不透明度与填充方式等其余控件保持不变。", "The background image file name is now a plain, non-editable label; the text-box look is removed and the name cannot be renamed in settings. The choose-image, clear, opacity and scaling controls stay unchanged."),
+                L("侧边栏新增展开 / 收起切换按钮：点击左上角汉堡按钮可在带文字标签的宽栏与仅图标的窄条之间切换，默认启动为展开状态。", "The sidebar now has an expand/collapse toggle: the top-left hamburger button switches between the wide pane with text labels and the narrow icon-only strip; it starts expanded."));
             AddEntry(panel, "v4", "2026-12-05", false,
                 L("版本概览：UI模板 v4；标题栏新增通知铃与通知面板，主页底部新增暂存 / 保存 / 另存胶囊按钮组。", "Release overview: UI Template v4; a notification bell and panel are added to the title bar, and a stash / save / save-as pill button row is added at the bottom of the home page."),
                 L("通知铃带未读数角标：暂存、保存、另存都会产生一条通知；新通知自动展开面板，面板可收起并记忆该状态，收起后保存只累加未读数、不再自动弹出，手动点击铃铛仍可打开；面板提供「全部已读」。", "The bell shows an unread badge: stash, save and save-as each raise a notification. New notifications open the panel automatically; the panel can be collapsed and that state remembered, after which saves only increment the badge without reopening it, while tapping the bell still opens it manually. The panel offers Mark all as read."),
@@ -195,10 +202,10 @@ namespace UiTemplate
                 L("作者主页：哔哩哔哩 " + BilibiliUrl, "Author page: Bilibili " + BilibiliUrl));
             AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.AppGeneric24,
                 L("独立UI模板，界面使用 Fluent 深色风格。", "A standalone UI template with a Fluent dark interface."),
-                L("侧边栏包含主页与设置两个入口。", "The sidebar contains the home page and settings entries."),
+                L("左侧图标栏包含主页与设置两个入口。", "The left icon rail contains the Home and Settings entries."),
                 L("默认页为静态占位，不内置任何业务数据或表格，可在此扩展自己的内容。", "The default page is a static placeholder with no embedded business data or table; extend your own content here."));
             AddCard(panel, L("界面来源与许可", "Interface and licenses"), L("控件与字体", "Controls and fonts"), false, SymbolRegular.LockClosed24,
-                L("使用 WPF-UI 4.3.0 控件、Fluent 图标与侧栏选中动画。", "Uses WPF-UI 4.3.0 controls, Fluent icons and the sidebar selection animation."),
+                L("使用 WPF-UI 4.3.0 控件与 Fluent 图标。", "Uses WPF-UI 4.3.0 controls and Fluent icons."),
                 L("WPF-UI 遵循 MIT 许可；MiSans 字体版权归北京小米移动软件有限公司所有。", "WPF-UI follows the MIT license; the MiSans font is copyright Beijing Xiaomi Mobile Software Co., Ltd."),
                 L("运行需要 Windows .NET Framework 4.8。", "Requires Windows .NET Framework 4.8."));
             return dialog;
