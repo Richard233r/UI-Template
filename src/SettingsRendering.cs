@@ -102,17 +102,19 @@ namespace UiTemplate
             backgroundBody.Children.Add(Row(L("启用背景图片", "Enable background image"), L("背景图层独立于文字与控件", "Background opacity does not affect text or controls"), Switch(settings.BackgroundEnabled, delegate(bool enabled) { settings.BackgroundEnabled = enabled; Save(); ApplyBackground(); })));
             Divider(backgroundBody);
             backgroundBody.Children.Add(Row(L("背景图片", "Background image"), L("支持常见图像格式", "Supports common image formats"), imageButtons));
-            // Only the file name is shown: the full path stays in the settings file, never on screen.
+            // Only the file name is shown as a plain, non-editable label: the full path stays
+            // in the settings file, never on screen, and the name itself cannot be edited here.
             string imageName = ShortImageName(settings.ImagePath);
-            var imagePath = new Wpf.Ui.Controls.TextBox
+            bool hasName = imageName.Length > 0;
+            var imagePath = new System.Windows.Controls.TextBlock
             {
-                Text = imageName,
-                IsReadOnly = true,
-                PlaceholderText = L("尚未选择背景图片", "No background image selected"),
-                ToolTip = imageName.Length > 0 ? imageName : null,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Text = hasName ? imageName : L("尚未选择背景图片", "No background image selected"),
+                Tag = "BackgroundImageName",
+                ToolTip = hasName ? imageName : null,
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(16, 0, 40, 16)
             };
+            imagePath.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, hasName ? "TextFillColorPrimaryBrush" : "TextFillColorTertiaryBrush");
             backgroundBody.Children.Add(imagePath);
             if (imageError != "") backgroundBody.Children.Add(Text(L("背景图片不可用，请重新选择。", "Background image unavailable. Choose it again."), true));
             Divider(backgroundBody);

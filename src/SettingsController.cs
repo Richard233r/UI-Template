@@ -157,8 +157,8 @@ namespace UiTemplate
         }
 
         public void Dispose() { if (tray != null) { tray.Visible = false; if (tray.ContextMenuStrip != null) tray.ContextMenuStrip.Dispose(); tray.Dispose(); tray = null; } }
-        // Reads the read-only background row straight from the settings page object graph.
-        private static Wpf.Ui.Controls.TextBox FindImageNameBox(StackPanel panel)
+        // Reads the non-editable background name label straight from the settings page object graph.
+        private static System.Windows.Controls.TextBlock FindImageNameBox(StackPanel panel)
         {
             foreach (object child in panel.Children)
             {
@@ -167,8 +167,8 @@ namespace UiTemplate
                 if (body == null) continue;
                 foreach (object line in body.Children)
                 {
-                    var box = line as Wpf.Ui.Controls.TextBox;
-                    if (box != null && box.IsReadOnly) return box;
+                    var label = line as System.Windows.Controls.TextBlock;
+                    if (label != null && (string)label.Tag == "BackgroundImageName") return label;
                 }
             }
             return null;
