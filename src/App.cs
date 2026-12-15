@@ -66,7 +66,7 @@ namespace UiTemplate
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
             _ = new NotificationController(window, notifications);
             Translate(settings.Values.Language);
-            // The sidebar is always expanded: no pane toggle and no automatic collapse.
+            // The sidebar starts expanded; the pane toggle button collapses it to the icon rail.
             homeItem.TargetPageType = typeof(HomePage); settingsItem.TargetPageType = typeof(SettingsPage);
             navigation.SetServiceProvider(new PageProvider(homePage, settings.Page));
             // NavigationView performs selection, page caching, transitions and keyboard navigation.
@@ -97,7 +97,7 @@ namespace UiTemplate
             try
             {
                 if (navigation.MenuItems.Count != 1 || navigation.FooterMenuItems.Count != 1) throw new Exception("Unexpected navigation entry.");
-                if (navigation.IsPaneToggleVisible) throw new Exception("The sidebar collapse button is still visible.");
+                if (!navigation.IsPaneToggleVisible) throw new Exception("The sidebar toggle button is missing.");
                 if (window.Icon == null) throw new Exception("Application icon did not load.");
                 if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
                 if (((SymbolIcon)homeItem.Icon).Symbol != SymbolRegular.Home24) throw new Exception("Sidebar icon is not the home icon.");
@@ -151,7 +151,7 @@ namespace UiTemplate
                 if (linkRun == null || linkRun.Text != "点我前往关注") throw new Exception("Author hyperlink text is wrong: [" + (linkRun == null ? "not a run" : linkRun.Text) + "]");
                 if (!HasNoticeText(about, "最终解释权归作者所有")) throw new Exception("Copyright notice card is missing.");
                 about.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark background, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nDefault page: empty content area, no text, search box or business control: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: collapsible rail, toggle button visible, starts expanded (compact 48px): PASS\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark background, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nDefault page: empty content area, no text, search box or business control: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
