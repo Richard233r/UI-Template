@@ -12,9 +12,11 @@ using System.Threading.Tasks;
 using System.Linq;
 using Wpf.Ui.Controls;
 
+[assembly: AssemblyInformationalVersion(UiTemplate.AppVersion.Number)]
+[assembly: AssemblyProduct("UI模板")]
 [assembly: AssemblyTitle("UI模板")]
-[assembly: AssemblyVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
-[assembly: AssemblyFileVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyVersion(UiTemplate.AppVersion.Number + ".0")]
+[assembly: AssemblyFileVersion(UiTemplate.AppVersion.Number + ".0")]
 [assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
 
 namespace UiTemplate
@@ -33,9 +35,11 @@ namespace UiTemplate
         private SettingsPage settingsPage;
         private SettingsController settings;
         private HomePage homePage;
-        private NotificationCenter notifications;
+        public NotificationCenter Notifications { get; } = new NotificationCenter();
+        private NotificationController inbox;
+        private bool inboxActive;
         private Wpf.Ui.Controls.Button homeItem, settingsItem;
-        private bool settingsActive;
+        private bool settingsActive, folded;
         private System.Windows.Threading.DispatcherTimer clockTimer;
 
         public UiTemplateApp(string[] arguments) { args = arguments; Startup += Start; }
@@ -50,7 +54,7 @@ namespace UiTemplate
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Assets.AppIcon.ico"))
             {
                 if (stream == null) return null;
-                return BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                return BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.OrderByDescending(f => f.PixelWidth).First();
             }
         }
         private void Start(object sender, StartupEventArgs e)
@@ -61,44 +65,59 @@ namespace UiTemplate
             if (icon != null)
             {
                 window.Icon = icon;
+                ((System.Windows.Controls.Image)window.FindName("BrandIcon")).Source = icon;
                 ((TitleBar)window.FindName("WindowTitleBar")).Icon = new ImageIcon { Source = icon };
             }
             homeItem = (Wpf.Ui.Controls.Button)window.FindName("StartItem");
             settingsItem = (Wpf.Ui.Controls.Button)window.FindName("SettingsItem");
             pageHost = (Frame)window.FindName("PageHost");
 
-            notifications = new NotificationCenter();
+            foreach (string key in new[] {"StartItem","BellButton","SettingsItem"})
+                WrapRipple((Wpf.Ui.Controls.Button)window.FindName(key));
+            ((Wpf.Ui.Controls.Button)window.FindName("ToggleNav")).Click += delegate { folded = !folded; RefreshHeader(settings.Values.Language); };
+            window.SizeChanged += delegate { if (settings != null) RefreshHeader(settings.Values.Language); };
+            
             homePage = new HomePage();
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
             settingsPage = new SettingsPage { Content = settings.Page };
-            _ = new NotificationController(window, notifications);
+            inbox = new NotificationController(window, Notifications);
             Translate(settings.Values.Language);
 
-            WrapRipple(homeItem); WrapRipple(settingsItem);
+            
+            ((Wpf.Ui.Controls.Button)window.FindName("BellButton")).Click += (s,a) => ShowInbox();
+            if (Array.IndexOf(args, "--demo") >= 0) Notifications.Add("示例通知", "此消息只在示例模式中显示。");
             homeItem.Click += (s, a) => ShowHome();
             settingsItem.Click += (s, a) => ShowSettings();
 
+            if (Array.IndexOf(args, "--demo") >= 0) homePage.ShowExample(ShowSettings, settings.Values.Language);
             StartClock();
             window.Show();
             ShowHome();
+            if (Array.IndexOf(args, "--notifications") >= 0) ShowInbox();
             if (Array.IndexOf(args, "--settings") >= 0) ShowSettings();
             if (Array.IndexOf(args, "--verify") >= 0) Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
+        private void ShowInbox()
+        {
+            inboxActive = true; settingsActive = false;
+            pageHost.Navigate(inbox.Page);
+            RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+        }
         private void ShowHome()
         {
-            settingsActive = false;
+            inboxActive = false; settingsActive = false;
             pageHost.Navigate(homePage);
-            RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+            RefreshNavigation(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
         }
         private void ShowSettings()
         {
-            settingsActive = true;
+            inboxActive = false; settingsActive = true;
             pageHost.Navigate(settingsPage);
-            RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+            RefreshNavigation(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
         }
 
-        private void RefreshRail() { ApplyRail(homeItem, !settingsActive); ApplyRail(settingsItem, settingsActive); }
+        private void RefreshNavigation() { StyleNavigation(homeItem, !settingsActive); StyleNavigation(settingsItem, settingsActive); }
         private static SymbolIcon FindIcon(Wpf.Ui.Controls.Button b)
         {
             var grid = b.Content as Grid;
@@ -107,13 +126,13 @@ namespace UiTemplate
                 if (child is SymbolIcon icon) return icon;
             return null;
         }
-        private static void ApplyRail(Wpf.Ui.Controls.Button b, bool active)
+        private static void StyleNavigation(Wpf.Ui.Controls.Button b, bool active)
         {
             if (b == null) return;
             b.Background = active ? (Brush)Application.Current.Resources["RailActiveBrush"] : Brushes.Transparent;
             var icon = FindIcon(b);
             if (icon != null)
-                icon.Foreground = active ? (Brush)Application.Current.Resources["InkBrush"] : (Brush)Application.Current.Resources["RailIconBrush"];
+                icon.Foreground = b.Foreground = (Brush)Application.Current.Resources[active ? "AccentABrush" : "Ink2Brush"];
         }
 
         // Click ripple: a soft circle grows from the button center and fades out.
@@ -125,7 +144,9 @@ namespace UiTemplate
             var grid = new Grid { Background = Brushes.Transparent };
             var ripple = new System.Windows.Shapes.Ellipse { Opacity = 0, IsHitTestVisible = false,
                 Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)) };
+            icon.HorizontalAlignment = HorizontalAlignment.Left;
             grid.Children.Add(icon);
+            grid.Children.Add(new System.Windows.Controls.TextBlock { Margin = new Thickness(36,0,0,0), FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
             grid.Children.Add(ripple);
             b.Content = grid;
             b.Tag = ripple;
@@ -135,7 +156,7 @@ namespace UiTemplate
         {
             var ripple = b.Tag as System.Windows.Shapes.Ellipse;
             if (ripple == null) return;
-            double size = Math.Max(b.ActualWidth, b.ActualHeight);
+            double size = 28;
             ripple.Width = size; ripple.Height = size;
             var scale = new ScaleTransform(0.2, 0.2) { CenterX = size / 2, CenterY = size / 2 };
             ripple.RenderTransform = scale;
@@ -153,13 +174,39 @@ namespace UiTemplate
             if (window == null) return;
             bool en = language == "en-US";
             var title = (System.Windows.Controls.TextBlock)window.FindName("HeadTitle");
-            var sub = (System.Windows.Controls.TextBlock)window.FindName("HeadSub");
-            var foot = (System.Windows.Controls.TextBlock)window.FindName("FootHint");
-            if (title != null) title.Text = settingsActive ? (en ? "Settings" : "设置") : (en ? "Home" : "主页");
-            if (sub != null) sub.Text = settingsActive ? (en ? "Panel preferences and options" : "面板偏好与选项") : (en ? "Base panel behavior" : "面板基础行为");
-            if (foot != null) foot.Text = en ? "Use the left rail to switch groups" : "点击左侧图标切换分组";
+            title.Text = inboxActive ? (en ? "Notifications" : "通知") : settingsActive ? (en ? "Settings" : "设置") : (en ? "Home" : "主页");
+            bool small = window.ActualWidth > 0 && window.ActualWidth < 890;
+            bool narrow = small || folded;
+            var side = (Border)window.FindName("Sidebar");
+            side.Width = narrow ? 68 : 94;
+            side.Margin = new Thickness(0,0,narrow ? 12 : 22,0);
+            var brand = (System.Windows.Controls.TextBlock)window.FindName("BrandText");
+            brand.Text = en ? "UI Template" : "UI模板";
+            brand.Visibility = Visibility.Collapsed;
+            ((StackPanel)((FrameworkElement)window.FindName("BrandIcon")).Parent).Margin = new Thickness(narrow ? 5 : 18,0,0,28);
+            string[] names = en ? new[] {"Home","Notifications","Settings"} : new[] {"主页","通知","设置"};
+            int i = 0;
+            foreach (string key in new[] {"StartItem","BellButton","SettingsItem"})
+            {
+                var b = (Wpf.Ui.Controls.Button)window.FindName(key);
+                var label = (System.Windows.Controls.TextBlock)((Grid)b.Content).Children[1];
+                label.Text = names[i++];
+                label.Margin = new Thickness(0,27,0,0);
+                label.FontSize = 12; label.HorizontalAlignment = HorizontalAlignment.Center;
+                var sym = FindIcon(b); sym.HorizontalAlignment = HorizontalAlignment.Center;
+                sym.Margin = new Thickness(0,0,0,narrow ? 0 : 20);
+                if (key == "BellButton" && ((Grid)b.Content).Children.Count > 3) ((Border)((Grid)b.Content).Children[3]).Margin = new Thickness(narrow ? 12 : 18,-5,0,0);
+                label.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+                b.ToolTip = label.Text;
+                System.Windows.Automation.AutomationProperties.SetName(b,label.Text);
+                StyleNavigation(b,inboxActive ? key == "BellButton" : b == (settingsActive ? settingsItem : homeItem));
+            }
+            var toggle = (Wpf.Ui.Controls.Button)window.FindName("ToggleNav");
+            toggle.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
+            toggle.ToolTip = folded ? (en ? "Expand sidebar" : "展开侧栏") : (en ? "Collapse sidebar" : "收起侧栏");
+            ((FrameworkElement)window.FindName("HomeActions")).Visibility = settingsActive || inboxActive ? Visibility.Collapsed : Visibility.Visible;
+            ((FrameworkElement)window.FindName("BellButton")).ToolTip = en ? "Notifications" : "通知";
         }
-
         private void StartClock()
         {
             clockTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -180,9 +227,10 @@ namespace UiTemplate
             bool en = language == "en-US";
             if (homeItem != null) homeItem.ToolTip = en ? "Home" : "主页";
             if (settingsItem != null) settingsItem.ToolTip = en ? "Settings" : "设置";
+            inbox?.Translate(en);
             window.Title = AppVersion.Label(en);
             ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
-            if (homePage != null) homePage.RenderLanguage();
+            if (homePage != null) homePage.RenderLanguage(language);
             RefreshHeader(language);
         }
 
@@ -217,12 +265,18 @@ namespace UiTemplate
             {
                 if (window.Icon == null) throw new Exception("Application icon did not load.");
                 if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
-                if (homeItem == null || settingsItem == null) throw new Exception("Rail entry buttons are missing.");
+                if (homeItem == null || settingsItem == null) throw new Exception("Navigation entry buttons are missing.");
                 if (pageHost == null || pageHost.Content == null) throw new Exception("Page host is empty.");
-                if (FindIcon(homeItem) == null || FindIcon(homeItem).Symbol != SymbolRegular.Home24) throw new Exception("Rail icon is not the home icon.");
-                if (FindIcon(settingsItem) == null || FindIcon(settingsItem).Symbol != SymbolRegular.Settings24) throw new Exception("Rail icon is not the settings icon.");
+                if (FindIcon(homeItem) == null || FindIcon(homeItem).Symbol != SymbolRegular.Home24) throw new Exception("Navigation icon is not the home icon.");
+                if (FindIcon(settingsItem) == null || FindIcon(settingsItem).Symbol != SymbolRegular.Settings24) throw new Exception("Navigation icon is not the settings icon.");
 
-                ShowSettings();
+                if (settingsItem.Visibility != Visibility.Visible || homeItem.Visibility != Visibility.Visible || settingsActive) throw new Exception("Initial navigation");
+                var bell = (Wpf.Ui.Controls.Button)window.FindName("BellButton");
+                bell.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                await Task.Delay(450); Capture("notifications-empty.png");
+                Notifications.Add("示例通知", "这里显示应用发送的消息，仅用于验证模板。");
+                await Task.Delay(800); Capture("notifications.png"); inbox.Verify();
+                settingsItem.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 await Task.Delay(600); window.UpdateLayout();
                 if (!settings.Page.IsLoaded || settings.Page.ActualWidth < 100 || settings.Page.ActualHeight < 100) throw new Exception("Settings page is not visible.");
                 settings.Verify();
@@ -250,15 +304,27 @@ namespace UiTemplate
                 PngBitmapEncoder sampleEncoder = new PngBitmapEncoder(); sampleEncoder.Frames.Add(BitmapFrame.Create(samplePixels));
                 using (Stream sampleStream = File.Create(sampleBackground)) sampleEncoder.Save(sampleStream);
                 settings.PreviewBackground(sampleBackground, true);
-                await Task.Delay(300); window.UpdateLayout(); Capture("settings-background-preview.png");
+                await Task.Delay(1200); window.UpdateLayout(); Capture("settings-background-preview.png");
                 settings.PreviewBackground("", false);
                 File.Delete(sampleBackground);
                 await Task.Delay(150);
 
-                ShowHome();
+                if (homeItem.Visibility != Visibility.Visible || settingsItem.Visibility != Visibility.Visible || !settingsActive) throw new Exception("Settings navigation");
+                homeItem.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 await Task.Delay(600); window.UpdateLayout();
                 if (homePage.Content == null || homePage.ActualWidth < 100 || homePage.ActualHeight < 100) throw new Exception("Default page is not visible.");
                 homePage.Verify(); Capture("home-preview.png");
+                var toggle = (Wpf.Ui.Controls.Button)window.FindName("ToggleNav");
+                toggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                if (((Border)window.FindName("Sidebar")).Width != 68) throw new Exception("Collapse failed");
+                homePage.ShowExample(ShowSettings, "zh-CN");
+                await Task.Delay(350); Capture("folded.png");
+                toggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                if (((Border)window.FindName("Sidebar")).Width != 94) throw new Exception("Expand failed");
+                homePage.ShowExample(ShowSettings, "zh-CN");
+                await Task.Delay(300); Capture("list-preview.png");
+                window.Width = 640; window.Height = 480; await Task.Delay(350); Capture("list-compact.png");
+                window.Width = 1050; window.Height = 700; await Task.Delay(300);
 
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
@@ -276,7 +342,7 @@ namespace UiTemplate
                 if (!HasNoticeText(about, "最终解释权归作者所有")) throw new Exception("Copyright notice card is missing.");
                 about.Close(); await Task.Delay(200);
 
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nLayout: floating icon rail + centered glass panel card\r\nRail: home / settings entries only, active highlight + indicator\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark gradient stage, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nDefault page: empty content area, no text, search box or business control: PASS\r\nClock, entrance transition and click ripple: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nLayout: responsive sidebar + dark workspace\r\nSidebar: Home, Notifications and Settings\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark stage, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nDefault page: empty content area, no text, search box or business control: PASS\r\nClock, entrance transition and click ripple: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
@@ -304,3 +370,11 @@ namespace UiTemplate
         }
     }
 }
+
+
+
+
+
+
+
+

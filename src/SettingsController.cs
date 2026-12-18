@@ -140,7 +140,7 @@ namespace UiTemplate
         private void EnsureTray()
         {
             if (tray != null) return;
-            tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = L("UI模板", "UI Template"), Visible = true };
+            tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? System.Drawing.SystemIcons.Application, Text = L("UI模板", "UI Template"), Visible = true };
             System.Windows.Forms.ContextMenuStrip menu = new System.Windows.Forms.ContextMenuStrip();
             menu.Items.Add(L("打开", "Open"), null, delegate { ShowWindow(); });
             menu.Items.Add(L("退出", "Exit"), null, delegate { reallyExit = true; window.Close(); });
@@ -185,7 +185,7 @@ namespace UiTemplate
                 sample.Save(testPath); TemplateSettings restored = TemplateSettings.Load(testPath);
                 if (restored.Language != sample.Language || restored.Opacity != sample.Opacity || !restored.ExitToTray || restored.ImagePath != sample.ImagePath || restored.Stretch != sample.Stretch || !restored.BackgroundEnabled) throw new Exception("Settings round-trip failed.");
                 settings.Language = "en-US"; translateNavigation(settings.Language); Render();
-                if (((TextBlock)content.Children[0]).Text != "Software settings") throw new Exception("English UI did not apply.");
+                if (((TextBlock)content.Children[0]).Text != "General") throw new Exception("English UI did not apply.");
                 settings.Language = "zh-CN"; translateNavigation(settings.Language); Render();
                 byte[] pixels = new byte[] { 20, 90, 180, 255 };
                 BitmapSource source = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, pixels, 4);
@@ -211,3 +211,6 @@ namespace UiTemplate
         }
     }
 }
+
+
+

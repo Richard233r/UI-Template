@@ -33,6 +33,7 @@ namespace UiTemplate
         {
             var text = new System.Windows.Controls.TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
             text.Foreground = secondary ? (Brush)Application.Current.Resources["Ink3Brush"] : (Brush)Application.Current.Resources["InkBrush"];
+            if (!secondary) { text.FontSize = 16; text.FontWeight = FontWeights.SemiBold; }
             if (secondary) { text.FontSize = 12; text.Margin = new Thickness(0, 4, 0, 0); }
             return text;
         }
@@ -45,8 +46,8 @@ namespace UiTemplate
         {
             SectionCount++;
             FrameworkElement element = control as FrameworkElement;
-            if (element != null) element.Margin = new Thickness(16, 0, 36, 0);
-            content.Children.Add(new CardControl { Margin = new Thickness(0, 0, 0, 12), Header = Header(title, description), Icon = new SymbolIcon(symbol), Content = control });
+            if (element != null) element.Margin = new Thickness(8, 0, 12, 0);
+            content.Children.Add(new CardControl { Background = (Brush)Application.Current.FindResource("SurfaceBrush"), CornerRadius = new CornerRadius(18), Margin = new Thickness(0, 0, 0, 12), Header = Header(title, description), Icon = new SymbolIcon(symbol) { Foreground = (Brush)Application.Current.FindResource("AccentABrush"), FontSize = 23 }, Content = control });
         }
         private ToggleButton Switch(bool value, Action<bool> changed)
         {
@@ -65,13 +66,13 @@ namespace UiTemplate
         }
         private System.Windows.Controls.Button FluentButton(string title, Action action)
         {
-            var button = new Wpf.Ui.Controls.Button { Content = title, VerticalAlignment = VerticalAlignment.Center };
+            var button = new System.Windows.Controls.Button { Style = (Style)Application.Current.FindResource("MintButton"), Content = title, VerticalAlignment = VerticalAlignment.Center };
             button.Click += delegate { action(); }; return button;
         }
         private CardExpander OriginalExpander(string title, string description, SymbolRegular symbol, StackPanel body)
         {
             SectionCount++;
-            var expander = new CardExpander { Header = Header(title, description), Icon = new SymbolIcon(symbol), Margin = new Thickness(0, 0, 0, 12), ContentPadding = new Thickness(0), Content = body };
+            var expander = new CardExpander { Background = (Brush)Application.Current.FindResource("SurfaceBrush"), CornerRadius = new CornerRadius(18), Header = Header(title, description), Icon = new SymbolIcon(symbol) { Foreground = (Brush)Application.Current.FindResource("AccentABrush"), FontSize = 23 }, Margin = new Thickness(0, 0, 0, 12), ContentPadding = new Thickness(0), Content = body };
             content.Children.Add(expander); return expander;
         }
         private void Divider(StackPanel parent) { parent.Children.Add(new Separator { Margin = new Thickness(-18, 0, -18, 0), BorderThickness = new Thickness(0, 1, 0, 0) }); }
@@ -79,13 +80,13 @@ namespace UiTemplate
         {
             loading = true; content.Children.Clear(); SectionCount = 0;
             content.Margin = (Thickness)Application.Current.FindResource("PagePadding");
-            Heading(L("软件设置", "Software settings"));
+            Heading(L("常规", "General"));
             ComboBox language = Combo(new[] { "简体中文", "English" }, new[] { "zh-CN", "en-US" }, settings.Language, delegate(string mode) { settings.Language = mode; Save(); translateNavigation(mode); Render(); }); language.Width = 200;
-            OriginalCard(L("软件UI语言", "UI Language"), "UI Language", language, SymbolRegular.Globe24);
+            OriginalCard(L("界面语言", "Language"), L("选择应用的显示语言", "Choose the display language"), language, SymbolRegular.Globe24);
 
             StackPanel backgroundBody = new StackPanel();
             var backgroundExpander = OriginalExpander(L("主窗口自定义背景", "Custom window background"), L("使用本地图片装饰软件主窗口，可调整透明度和填充方式", "Use a local image and adjust opacity and scaling"), SymbolRegular.Image24, backgroundBody);
-            backgroundExpander.IsExpanded = true;
+            backgroundExpander.IsExpanded = settings.BackgroundEnabled;
             StackPanel pathAndButtons = new StackPanel();
             StackPanel imageButtons = new StackPanel { Orientation = Orientation.Horizontal };
             imageButtons.Children.Add(FluentButton(L("选择图片", "Choose image"), delegate
@@ -143,8 +144,21 @@ namespace UiTemplate
             OriginalCard(L("退出时最小化到系统托盘", "Minimize to tray on close"), L("启用后关闭窗口继续运行，右键托盘图标退出", "Close to hide; right-click the tray icon to exit"), Switch(settings.ExitToTray, delegate(bool enabled) { settings.ExitToTray = enabled; Save(); }), SymbolRegular.WindowApps24);
             Heading(L("帮助", "Help"));
             OriginalCard(L("更新日志", "Changelog"), L("当前版本 " + AppVersion.Label(false), "Current version: " + AppVersion.Label(true)), FluentButton(L("查看更新日志", "View changelog"), delegate { ChangelogDialog.Show(window, settings.Language); }), SymbolRegular.DocumentBulletList24);
-            OriginalCard(L("关于UI模板", "About UI Template"), L("查看作者资料、项目概况与许可证信息", "Author, overview and license information"), FluentButton(L("查看", "View"), delegate { ChangelogDialog.ShowAbout(window, settings.Language); }), SymbolRegular.Info24);
+            OriginalCard(L("关于 UI模板", "About UI Template"), L("查看作者资料、项目概况与许可证信息", "Author, overview and license information"), FluentButton(L("查看", "View"), delegate { ChangelogDialog.ShowAbout(window, settings.Language); }), SymbolRegular.Info24);
+            var first = content.Children[content.Children.Count-2];
+            var second = content.Children[content.Children.Count-1];
+            content.Children.Remove(first); content.Children.Remove(second);
+            var pair = new System.Windows.Controls.Primitives.UniformGrid();
+            Action update = () => {
+                pair.Columns = pair.ActualWidth >= 830 ? 2 : 1;
+                ((FrameworkElement)first).Margin = new Thickness(0,0,pair.Columns==2 ? 7 : 0,12);
+                ((FrameworkElement)second).Margin = new Thickness(pair.Columns==2 ? 7 : 0,0,0,12);
+            };
+            pair.SizeChanged += delegate { update(); };
+            pair.Children.Add(first); pair.Children.Add(second); content.Children.Add(pair); update();
             loading = false;
         }
     }
 }
+
+

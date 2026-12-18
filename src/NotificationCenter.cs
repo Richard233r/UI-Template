@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,7 +14,7 @@ namespace UiTemplate
         public bool IsRead { get; set; }
     }
 
-    // 通知状态中心：维护未读数、条目列表、面板开合与「收起后不再自动展开」的记忆状态。
+    // 通知状态中心：维护未读数、条目列表。
     // 命令式刷新：界面订阅 Changed 事件后重建条目卡片，不引入 MVVM 绑定。
     public sealed class NotificationCenter
     {
@@ -25,70 +25,17 @@ namespace UiTemplate
         public event Action Changed;
 
         public int UnreadCount => items.Count(i => !i.IsRead);
-        public bool IsOpen { get; private set; }
-
-        // 用户在面板上点过「收起」后，后续保存只累加未读数，不再自动展开面板；
-        // 手动点击铃铛仍然可以打开面板。再次选择「恢复自动弹出」后才恢复自动展开。
-        public bool AutoPanelCollapsed { get; private set; }
-
-        public NotificationItem Add(string kind)
+        public NotificationItem Add(string title, string detail)
         {
-            (string title, string detail) = Describe(kind);
-            var item = new NotificationItem
-            {
-                Id = ++nextId,
-                Title = title,
-                Detail = detail,
-                Time = DateTime.Now.ToString("HH:mm"),
-                IsRead = false
-            };
-            items.Insert(0, item);
-            // 未被手动收起时，新通知自动展开面板；收起后仅累加未读数。
-            if (!AutoPanelCollapsed) IsOpen = true;
+            var item = new NotificationItem { Id = ++nextId, Title = title, Detail = detail, Time = DateTime.Now.ToString("HH:mm") };
+            items.Insert(0,item);
             Changed?.Invoke();
             return item;
         }
-
-        private static (string title, string detail) Describe(string kind)
-        {
-            switch (kind)
-            {
-                case "暂存": return ("已暂存", "内容已临时保存到当前会话");
-                case "另存": return ("已另存为", "副本已保存到所选位置");
-                default: return ("保存成功", "配置已写入本地");
-            }
-        }
-
+        public NotificationItem Add(string title) => Add(title, "");
         public void MarkAllRead()
         {
-            foreach (NotificationItem item in items) item.IsRead = true;
-            Changed?.Invoke();
-        }
-
-        // 收起面板并记住该状态：之后保存不再自动展开。
-        public void CollapsePanel()
-        {
-            AutoPanelCollapsed = true;
-            IsOpen = false;
-            Changed?.Invoke();
-        }
-
-        // 恢复新通知自动弹出面板。
-        public void RestoreAutoExpand()
-        {
-            AutoPanelCollapsed = false;
-            Changed?.Invoke();
-        }
-
-        public void ToggleOpen()
-        {
-            IsOpen = !IsOpen;
-            Changed?.Invoke();
-        }
-
-        public void ClosePanel()
-        {
-            IsOpen = false;
+            foreach (var item in items) item.IsRead = true;
             Changed?.Invoke();
         }
     }

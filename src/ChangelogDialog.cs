@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -139,7 +139,12 @@ namespace UiTemplate
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-14", true,
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-19", true,
+                L("界面改用深紫色窄栏与圆角工作区。侧栏支持手动折叠，窗口较窄时自动收起文字。", "A dark purple sidebar and rounded workspace support manual and automatic compact modes."),
+                L("通知改为独立页面，入口位于设置上方。支持未读角标和全部已读，新消息不会打断当前操作。", "Notifications now open above Settings in a separate page with an unread badge and Mark all read."),
+                L("更新日志和关于集中在设置页。宽窗口下两项并排显示，窄窗口下自动换行。", "Changelog and About are grouped in Settings and stack on narrow screens."),
+                L("保留空白主页，新增可复用列表组件。源码包中的 Demo.cmd 可启动示例。", "Home remains blank. Run Demo.cmd from the source package to preview the reusable list."));
+            AddEntry(panel, "v6", "2026-12-14", false,
                 L("版本概览：UI模板 v6；参照 pane UI 原型重画整套界面，左侧改为悬浮图标栏，右侧为居中悬浮玻璃卡片。", "Release overview: UI Template v6; the whole interface is redrawn after the pane UI prototype: a floating icon rail on the left and a centered floating glass panel card on the right."),
                 L("图标栏仅保留主页、设置两个入口：激活项浅底高亮、图标转白，悬停显示文字提示，点击带圆形波纹反馈。", "The rail keeps only Home and Settings: the active item gets a light highlight and a white icon, a text tooltip on hover, and a circular ripple on click."),
                 L("右侧卡片为圆角玻璃面板：头部为标题组、实时时钟与通知铃，底部为信息栏；窗口背景为深色舞台叠加四组径向光斑。", "The right card is a rounded glass panel: the header holds the title group, a live clock and the notification bell, with an info bar at the bottom; the window is a dark stage overlaid with four radial glows."),
@@ -202,7 +207,7 @@ namespace UiTemplate
                 L("作者主页：哔哩哔哩 " + BilibiliUrl, "Author page: Bilibili " + BilibiliUrl));
             AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.AppGeneric24,
                 L("独立UI模板，界面使用 Fluent 深色风格。", "A standalone UI template with a Fluent dark interface."),
-                L("左侧图标栏包含主页与设置两个入口。", "The left icon rail contains the Home and Settings entries."),
+                L("侧栏提供主页、通知和设置三个入口。", "The sidebar contains Home, Notifications and Settings."),
                 L("默认页为静态占位，不内置任何业务数据或表格，可在此扩展自己的内容。", "The default page is a static placeholder with no embedded business data or table; extend your own content here."));
             AddCard(panel, L("界面来源与许可", "Interface and licenses"), L("控件与字体", "Controls and fonts"), false, SymbolRegular.LockClosed24,
                 L("使用 WPF-UI 4.3.0 控件与 Fluent 图标。", "Uses WPF-UI 4.3.0 controls and Fluent icons."),
@@ -215,3 +220,7 @@ namespace UiTemplate
         public static void ShowAbout(Window owner, string uiLanguage) { CreateAbout(owner, uiLanguage).ShowDialog(); }
     }
 }
+
+
+
+
