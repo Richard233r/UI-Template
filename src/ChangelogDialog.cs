@@ -139,8 +139,8 @@ namespace UiTemplate
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-14", true,
-                L("版本概览：UI模板 v6；参照 pane UI 原型重画整套界面，左侧改为悬浮图标栏，右侧为居中悬浮玻璃卡片。", "Release overview: UI Template v6; the whole interface is redrawn after the pane UI prototype: a floating icon rail on the left and a centered floating glass panel card on the right."),
+            AddEntry(panel, AppVersion.Label(language), "2026-12-20", true,
+                L("版本概览：UI模板-2.0Refixed；基于 2.0 版本的悬浮图标栏与居中玻璃卡片样式重构，保持深色 Fluent 界面骨架，默认主页保持空白。", "Release overview: UI Template-2.0Refixed; rebuilt on the 2.0 floating icon rail and centered glass panel card style, keeping the dark Fluent skeleton with an empty default page."),
                 L("图标栏仅保留主页、设置两个入口：激活项浅底高亮、图标转白，悬停显示文字提示，点击带圆形波纹反馈。", "The rail keeps only Home and Settings: the active item gets a light highlight and a white icon, a text tooltip on hover, and a circular ripple on click."),
                 L("右侧卡片为圆角玻璃面板：头部为标题组、实时时钟与通知铃，底部为信息栏；窗口背景为深色舞台叠加四组径向光斑。", "The right card is a rounded glass panel: the header holds the title group, a live clock and the notification bell, with an info bar at the bottom; the window is a dark stage overlaid with four radial glows."),
                 L("设置页启用自制胶囊开关（开启浅轨深钮、关闭灰轨白钮）；页面切换带淡入上移过渡动画。", "The settings page uses a custom capsule switch (light track with dark knob when on, gray track with white knob when off); switching pages plays a fade-and-rise transition."),

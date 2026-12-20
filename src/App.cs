@@ -13,8 +13,8 @@ using System.Linq;
 using Wpf.Ui.Controls;
 
 [assembly: AssemblyTitle("UI模板")]
-[assembly: AssemblyVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
-[assembly: AssemblyFileVersion(UiTemplate.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyVersion(UiTemplate.AppVersion.Assembly)]
+[assembly: AssemblyFileVersion(UiTemplate.AppVersion.Assembly)]
 [assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
 
 namespace UiTemplate

@@ -55,7 +55,7 @@ Build.cmd -Bump -Verify -Package      # 或 pwsh -File Build.ps1 -Bump -Verify -
 ```
 
 - `version.txt` 保存当前版本，`Build.ps1` 每次构建把它写入 `src/Version.g.cs`，程序集版本、窗口标题、关于与更新日志都读这个常量。
-- `-Bump` 先递增版本号再构建；`-Package` 同时产出两种交付：源码包 `UI模板-v<版本>-源码.zip`，以及独立版文件夹 `UI模板-v<版本>-独立版/`（里面只有 `UI模板.exe` 与 `使用说明.txt`，双击即用，不依赖同目录文件）。
+- `-Bump` 先递增版本号再构建；`-Package` 同时产出两种交付：源码包 `UI模板-<版本>-源码.zip`，以及独立版文件夹 `UI模板-<版本>-独立版/`（里面只有 `UI模板-<版本>.exe` 与 `使用说明.txt`，双击即用，不依赖同目录文件）。
 - 可用环境变量 `UITEMPLATE_PACKAGE_DIR` 指定打包输出目录。
 
 验证模式使用独立临时配置，不更改用户现有设置。报告和预览不是交付文件。

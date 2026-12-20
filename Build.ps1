@@ -6,8 +6,8 @@ $outputDir = Join-Path $projectRoot 'bin'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 # One version file drives the window title, about dialog, changelog and the package name.
 $versionFile = Join-Path $projectRoot 'version.txt'
-if (-not (Test-Path -LiteralPath $versionFile)) { Set-Content -LiteralPath $versionFile -Value '1' }
-$version = [int]((Get-Content -LiteralPath $versionFile -Raw).Trim())
+if (-not (Test-Path -LiteralPath $versionFile)) { Set-Content -LiteralPath $versionFile -Value '2.0Refixed' }
+$version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
 if ($Bump) { $version = $version + 1; Set-Content -LiteralPath $versionFile -Value $version }
 $versionSource = Join-Path $sourceDir 'Version.g.cs'
 $versionCode = @"
@@ -16,7 +16,8 @@ namespace UiTemplate
     internal static class AppVersion
     {
         internal const string Number = "$version";
-        internal static string Label(bool english) { return (english ? "UI Template v" : "UI模板 v") + Number; }
+        internal const string Assembly = "2.0.0.1";
+        internal static string Label(bool english) { return (english ? "UI Template-" : "UI模板-") + Number; }
         internal static string Label(string language) { return Label(language == "en-US"); }
     }
 }
@@ -26,7 +27,7 @@ Write-Host ('Version: v' + $version)
 $compilerPath = Join-Path $projectRoot 'tools/roslyn/csc.exe'
 $frameworkDir = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $wpfDir = Join-Path $frameworkDir 'WPF'
-$exePath = Join-Path $outputDir 'UI模板.exe'
+$exePath = Join-Path $outputDir ('UI模板-' + $version + '.exe')
 $compilerArgs = @('/nologo', '/langversion:latest', '/nullable:enable', '/nowarn:CS8618,CS8622,CS8600,CS8601,CS8602,CS8603,CS8604,CS8625,CS8632', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001', '/main:UiTemplate.Bootstrap', ('/out:' + $exePath))
 foreach ($assembly in @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll')) { $compilerArgs += '/reference:' + (Join-Path $wpfDir $assembly) }
 $compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.Xaml.dll')
@@ -67,27 +68,27 @@ if ($Package) {
     # Every update ships a fresh package carrying its own version in the file name.
     $packageDir = if ($env:UITEMPLATE_PACKAGE_DIR) { $env:UITEMPLATE_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
     New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
-    $stage = Join-Path $packageDir ('_stage/UI模板-v' + $version + '-源码')
+    $stage = Join-Path $packageDir ('_stage/UI模板-' + $version + '-源码')
     if (Test-Path -LiteralPath (Join-Path $packageDir '_stage')) { Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force }
     New-Item -ItemType Directory -Path $stage -Force | Out-Null
     foreach ($folder in @('assets','lib','licenses','src','tools')) { Copy-Item -LiteralPath (Join-Path $projectRoot $folder) -Destination $stage -Recurse -Force }
     New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
-    Copy-Item -LiteralPath $exePath -Destination (Join-Path $stage 'bin/UI模板.exe') -Force
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $stage ('bin/UI模板-' + $version + '.exe')) -Force
     foreach ($file in @('Build.cmd','Build.ps1','Run.cmd','README.md','version.txt')) { Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $stage -Force }
-    $zip = Join-Path $packageDir ('UI模板-v' + $version + '-源码.zip')
+    $zip = Join-Path $packageDir ('UI模板-' + $version + '-源码.zip')
     if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
     Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force
     Write-Host ('Packaged: ' + $zip)
     # Standalone build: one EXE alone in its own versioned folder, nothing else inside.
-    $standaloneDir = Join-Path $packageDir ('UI模板-v' + $version + '-独立版')
+    $standaloneDir = Join-Path $packageDir ('UI模板-' + $version + '-独立版')
     if (Test-Path -LiteralPath $standaloneDir) { Remove-Item -LiteralPath $standaloneDir -Recurse -Force }
     New-Item -ItemType Directory -Path $standaloneDir -Force | Out-Null
-    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir 'UI模板.exe') -Force
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir ('UI模板-' + $version + '.exe')) -Force
     $guide = @"
-UI模板 v$version 独立版
+UI模板-$version 独立版
 
-1. 本文件夹里只有 UI模板.exe，双击即可运行，不需要安装。
+1. 本文件夹里只有 UI模板-$version.exe，双击即可运行，不需要安装。
 2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
 3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
 4. 设置保存在 %LOCALAPPDATA%\UiTemplate\settings.xml，与 EXE 所在位置无关，换文件夹不影响已有设置。
