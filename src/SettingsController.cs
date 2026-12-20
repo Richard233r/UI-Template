@@ -1,6 +1,8 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,25 +18,28 @@ namespace UiTemplate
         public string Language = "zh-CN", ImagePath = "", Stretch = "UniformToFill";
         public bool BackgroundEnabled, ExitToTray;
         public double Opacity = 0.35;
+        public string BannerImagePath = "";
         public static TemplateSettings Load(string path)
         {
             TemplateSettings s = new TemplateSettings();
             if (!File.Exists(path)) return s;
             XElement e = XElement.Load(path);
-            s.Language = (string)e.Element("Language") ?? s.Language;
+            s.Language = (string)e.Element("Language") == "en-US" ? "en-US" : "zh-CN";
             s.ImagePath = (string)e.Element("ImagePath") ?? "";
             s.Stretch = (string)e.Element("Stretch") ?? s.Stretch;
             s.BackgroundEnabled = (bool?)e.Element("BackgroundEnabled") ?? false;
             s.ExitToTray = (bool?)e.Element("ExitToTray") ?? false;
             s.Opacity = Math.Max(0, Math.Min(1, (double?)e.Element("Opacity") ?? 0.35));
+            s.BannerImagePath = (string)e.Element("BannerImagePath") ?? "";
             if (double.IsNaN(s.Opacity) || double.IsInfinity(s.Opacity)) s.Opacity = 0.35;
-            if (s.Language != "zh-CN" && s.Language != "en-US") s.Language = "zh-CN";
             return s;
         }
         public void Save(string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            XElement e = new XElement("Settings", new XElement("Language", Language), new XElement("ImagePath", ImagePath), new XElement("Stretch", Stretch), new XElement("BackgroundEnabled", BackgroundEnabled), new XElement("ExitToTray", ExitToTray), new XElement("Opacity", Opacity));
+            XElement e = new XElement("Settings", new XElement("Language", Language), new XElement("ImagePath", ImagePath), new XElement("Stretch", Stretch),
+                new XElement("BackgroundEnabled", BackgroundEnabled), new XElement("ExitToTray", ExitToTray),
+                new XElement("Opacity", Opacity), new XElement("BannerImagePath", BannerImagePath));
             string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try { e.Save(temporary); if (File.Exists(path)) File.Replace(temporary, path, null); else File.Move(temporary, path); }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
@@ -58,24 +63,24 @@ namespace UiTemplate
         public ScrollViewer Scroll { get { return scroll; } }
         public int SectionCount { get; private set; }
         public TemplateSettings Values { get { return settings; } }
-        public string ConfigDirectory { get { return Path.GetDirectoryName(configPath); } }
+        public string DataDirectory { get { return Path.GetDirectoryName(configPath); } }
         public SettingsController(Window target, Action<string> translate, bool verification)
         {
             window = target; translateNavigation = translate;
-            configPath = Path.Combine(verification ? Path.Combine(Path.GetTempPath(), "UiTemplate-verify-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UiTemplate"), "settings.xml");
+            configPath = Path.Combine(verification ? Path.Combine(Path.GetTempPath(), ProductInfo.SettingsFolder + "-verify-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.SettingsFolder), "settings.xml");
             try { settings = TemplateSettings.Load(configPath); } catch { settings = new TemplateSettings(); }
             background = (Image)window.FindName("BackgroundImage");
-            using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("App.Pages.CommonSettingsPage.xaml")) Page = (FrameworkElement)System.Windows.Markup.XamlReader.Load(stream);
+            using (Stream stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Template.Pages.CommonSettingsPage.xaml")) Page = (FrameworkElement)System.Windows.Markup.XamlReader.Load(stream);
             scroll = (ScrollViewer)Page;
             content = (StackPanel)Page.FindName("SettingsContent");
-            navigationViewport = (FrameworkElement)window.FindName("PageHost");
+            navigationViewport = (FrameworkElement)window.FindName("RootNavigation");
             navigationViewport.SizeChanged += delegate { ResizeScrollViewport(); };
             window.Loaded += delegate { ResizeScrollViewport(); };
-            // Wheel events inside cards and expanders bubble up; scroll the page itself so the
-            // scroll bar thumb and the wheel both work over the whole settings surface.
-            scroll.PreviewMouseWheel += delegate (object sender, MouseWheelEventArgs e)
+            scroll.PreviewMouseWheel += delegate(object sender, MouseWheelEventArgs e)
             {
-                if (ScrollByWheel(e.Delta)) e.Handled = true;
+                if (scroll.ScrollableHeight <= 0) return;
+                double targetOffset = Math.Max(0, Math.Min(scroll.ScrollableHeight, scroll.VerticalOffset - e.Delta));
+                if (Math.Abs(targetOffset - scroll.VerticalOffset) > 0.1) { scroll.ScrollToVerticalOffset(targetOffset); e.Handled = true; }
             };
             ApplyBackground(); Render(); translateNavigation(settings.Language);
             window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
@@ -92,24 +97,16 @@ namespace UiTemplate
         {
             if (navigationViewport.ActualHeight > 1) scroll.MaxHeight = navigationViewport.ActualHeight;
         }
-        // Shared by the wheel handler and the verification run.
-        internal bool ScrollByWheel(int delta)
-        {
-            if (scroll.ScrollableHeight <= 0) return false;
-            double targetOffset = Math.Max(0, Math.Min(scroll.ScrollableHeight, scroll.VerticalOffset - delta));
-            if (Math.Abs(targetOffset - scroll.VerticalOffset) <= 0.1) return false;
-            scroll.ScrollToVerticalOffset(targetOffset);
-            return true;
-        }
         private void Save()
         {
             try { settings.Save(configPath); }
             catch (Exception ex) { MessageBox.Show(window, L("无法保存设置：", "Cannot save settings: ") + ex.Message, L("设置", "Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         }
+        public void SaveValues() { Save(); }
         private void Heading(string title)
         {
             TextBlock heading = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 18, Margin = new Thickness(0, 0, 0, 12) };
-            heading.Foreground = (Brush)Application.Current.Resources["InkBrush"];
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
             content.Children.Add(heading);
         }
         private ComboBox Combo(string[] names, string[] values, string selected, Action<string> changed)
@@ -136,78 +133,72 @@ namespace UiTemplate
             background.Opacity = settings.Opacity;
             bool enabled = settings.BackgroundEnabled && background.Source != null;
             background.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+            
         }
         private void EnsureTray()
         {
             if (tray != null) return;
-            tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = L("UI模板", "UI Template"), Visible = true };
+            tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location), Text = ProductInfo.Name.Length > 63 ? ProductInfo.Name.Substring(0, 63) : ProductInfo.Name, Visible = true };
             System.Windows.Forms.ContextMenuStrip menu = new System.Windows.Forms.ContextMenuStrip();
             menu.Items.Add(L("打开", "Open"), null, delegate { ShowWindow(); });
             menu.Items.Add(L("退出", "Exit"), null, delegate { reallyExit = true; window.Close(); });
             tray.ContextMenuStrip = menu; tray.DoubleClick += delegate { ShowWindow(); };
         }
         private void ShowWindow() { window.Show(); if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal; window.Activate(); }
-        // Verification helper: show a background file without touching the saved settings.
-        internal void PreviewBackground(string path, bool enabled)
-        {
-            settings.ImagePath = path ?? "";
-            settings.BackgroundEnabled = enabled;
-            ApplyBackground();
-            Render();
-        }
-
         public void Dispose() { if (tray != null) { tray.Visible = false; if (tray.ContextMenuStrip != null) tray.ContextMenuStrip.Dispose(); tray.Dispose(); tray = null; } }
-        // Reads the non-editable background name label straight from the settings page object graph.
-        private static System.Windows.Controls.TextBlock FindImageNameBox(StackPanel panel)
-        {
-            foreach (object child in panel.Children)
-            {
-                var expander = child as Wpf.Ui.Controls.CardExpander;
-                var body = expander == null ? null : expander.Content as StackPanel;
-                if (body == null) continue;
-                foreach (object line in body.Children)
-                {
-                    var label = line as System.Windows.Controls.TextBlock;
-                    if (label != null && (string)label.Tag == "BackgroundImageName") return label;
-                }
-            }
-            return null;
-        }
         public void Verify()
         {
-            if (SectionCount != 5) throw new Exception("Expected five application settings cards.");
-            if (ShortImageName("C:\\folder\\wallpaper.png") != "wallpaper.png") throw new Exception("Background image shows a full path.");
-            if (ShortImageName("") != "" || ShortImageName(null) != "") throw new Exception("Empty background path is not handled.");
-            string testPath = Path.Combine(ConfigDirectory, "roundtrip.xml");
+            if (SectionCount != 5 || content.Children.Count != 7) throw new Exception("Expected language, background, tray, updates and about only.");
+            string testPath = Path.Combine(DataDirectory, "roundtrip.xml");
             TemplateSettings sample = new TemplateSettings { Language = "en-US", Opacity = 0.73, BackgroundEnabled = true, ExitToTray = true, Stretch = "Uniform", ImagePath = "C:\\example.png" };
             try
             {
+                var language = (ComboBox)((Wpf.Ui.Controls.CardControl)content.Children[1]).Content;
+                language.SelectedIndex = 1;
+                if (settings.Language != "en-US" || ((TextBlock)content.Children[0]).Text != "Software settings" || TemplateSettings.Load(configPath).Language != "en-US") throw new Exception("English language switch failed.");
+                language = (ComboBox)((Wpf.Ui.Controls.CardControl)content.Children[1]).Content;
+                language.SelectedIndex = 0;
+                if (settings.Language != "zh-CN" || ((TextBlock)content.Children[0]).Text != "软件设置") throw new Exception("Chinese language switch failed.");
                 sample.Save(testPath); TemplateSettings restored = TemplateSettings.Load(testPath);
-                if (restored.Language != sample.Language || restored.Opacity != sample.Opacity || !restored.ExitToTray || restored.ImagePath != sample.ImagePath || restored.Stretch != sample.Stretch || !restored.BackgroundEnabled) throw new Exception("Settings round-trip failed.");
-                settings.Language = "en-US"; translateNavigation(settings.Language); Render();
-                if (((TextBlock)content.Children[0]).Text != "Software settings") throw new Exception("English UI did not apply.");
-                settings.Language = "zh-CN"; translateNavigation(settings.Language); Render();
+                if (restored.Language != "en-US" || restored.Opacity != sample.Opacity || !restored.ExitToTray || restored.ImagePath != sample.ImagePath || restored.Stretch != sample.Stretch || !restored.BackgroundEnabled) throw new Exception("Settings round-trip failed.");
+                if (XElement.Load(testPath).Element("Language") == null || XElement.Load(testPath).Element("ProxyMode") != null || XElement.Load(testPath).Element("ProxyAddress") != null) throw new Exception("Language missing or removed settings remain in configuration.");
+                new XElement("Settings", new XElement("Language", "en-US"), new XElement("ProxyMode", "Custom"), new XElement("ProxyAddress", "http://127.0.0.1:7890")).Save(testPath);
+                TemplateSettings legacy = TemplateSettings.Load(testPath);
+                if (legacy.Language != "en-US") throw new Exception("Language setting was not restored.");
+                if (((TextBlock)content.Children[0]).Text != "软件设置") throw new Exception("Settings heading changed.");
                 byte[] pixels = new byte[] { 20, 90, 180, 255 };
                 BitmapSource source = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, pixels, 4);
                 PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(source));
-                string imagePath = Path.Combine(ConfigDirectory, "test-background.png");
+                string imagePath = Path.Combine(DataDirectory, "test-background.png");
                 using (Stream output = File.Create(imagePath)) encoder.Save(output);
                 settings.ImagePath = imagePath; settings.BackgroundEnabled = true; settings.Opacity = 0.73;
                 ApplyBackground();
                 if (background.Source == null || background.Visibility != Visibility.Visible || background.Opacity != 0.73) throw new Exception("Background settings did not apply.");
+                Render();
+                window.UpdateLayout();
+                var body = (StackPanel)((Wpf.Ui.Controls.CardExpander)content.Children[2]).Content;
+                var opacityRow = (Grid)body.Children[4];
+                var opacityPanel = (Grid)opacityRow.Children[1];
+                var opacitySlider = (Slider)opacityPanel.Children[0];
+                double beforeTrackClick = opacitySlider.Value;
+                var trackClick = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
+                opacitySlider.RaiseEvent(trackClick);
+                if (!trackClick.Handled || opacitySlider.Value != beforeTrackClick || settings.Opacity != beforeTrackClick)
+                    throw new Exception("Opacity slider track click changed the value unexpectedly.");
+                var imageControls = (StackPanel)((Grid)body.Children[2]).Children[1];
+                var labels = imageControls.Children.OfType<TextBlock>().Select(t => t.Text).ToList();
+                if (!labels.Contains(Path.GetFileName(imagePath)) || labels.Any(t => t != null && t.Contains(DataDirectory))
+                    || imageControls.Children.OfType<System.Windows.Controls.TextBox>().Any())
+                    throw new Exception("Background selection must show filename only.");
                 File.Delete(imagePath); // OnLoad must release the original file.
                 settings.ImagePath = ""; settings.BackgroundEnabled = false; settings.Opacity = 0.35; ApplyBackground();
-                // A deep path must still render as a bare file name, never as a folder or drive.
-                settings.ImagePath = "C:\\Users\\name\\Pictures\\壁纸 4K.png"; ApplyBackground(); Render();
-                var nameBox = FindImageNameBox(content);
-                if (nameBox == null) throw new Exception("The background image row is missing.");
-                if (nameBox.Text != "壁纸 4K.png" || nameBox.Text.IndexOf('\\') >= 0 || nameBox.Text.IndexOf('/') >= 0 || nameBox.Text.IndexOf(':') >= 0) throw new Exception("The background row still shows a path: " + nameBox.Text);
-                settings.ImagePath = ""; ApplyBackground(); Render();
+                Render();
                 EnsureTray();
                 if (tray == null || !tray.Visible || tray.ContextMenuStrip.Items.Count != 2) throw new Exception("Tray initialization failed.");
                 Dispose();
             }
-            finally { if (File.Exists(testPath)) File.Delete(testPath); if (Directory.Exists(ConfigDirectory)) Directory.Delete(ConfigDirectory, false); }
+            finally { if (File.Exists(testPath)) File.Delete(testPath); if (File.Exists(configPath)) File.Delete(configPath); if (Directory.Exists(DataDirectory) && Directory.GetFileSystemEntries(DataDirectory).Length == 0) Directory.Delete(DataDirectory, false); }
         }
     }
 }

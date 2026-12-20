@@ -1,95 +1,172 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 
 namespace UiTemplate
 {
-    // 单条通知：标题、副标题、时间与未读状态。纯模板演示数据，不绑定任何业务文件。
-    public sealed class NotificationItem
+    // 单条通知：标题、正文、时间与已读状态。
+    public sealed class NotificationItem : INotifyPropertyChanged
     {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public string Detail { get; set; }
-        public string Time { get; set; }
-        public bool IsRead { get; set; }
+        private bool isRead;
+
+        public string Title { get; }
+        public string Message { get; }
+        public DateTime Time { get; }
+        public bool IsRead
+        {
+            get { return isRead; }
+            set { isRead = value; Changed(nameof(IsRead)); }
+        }
+
+        public NotificationItem(string title, string message)
+            : this(title, message, DateTime.Now, false)
+        {
+        }
+
+        public NotificationItem(string title, string message, DateTime time, bool isRead)
+        {
+            Title = title;
+            Message = message;
+            Time = time;
+            this.isRead = isRead;
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void Changed(string name) { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)); }
     }
 
-    // 通知状态中心：维护未读数、条目列表、面板开合与「收起后不再自动展开」的记忆状态。
-    // 命令式刷新：界面订阅 Changed 事件后重建条目卡片，不引入 MVVM 绑定。
-    public sealed class NotificationCenter
+    // 全局通知状态：未读计数、面板开合、手动收起后的自动展开抑制。
+    // 通知记录跨会话持久化到数据目录的 notifications.xml，重启后还原列表与已读状态。
+    public sealed class NotificationCenter : INotifyPropertyChanged
     {
-        private readonly List<NotificationItem> items = new();
-        private int nextId;
+        private int unread;
+        private bool panelOpen;
+        // 用户手动收起后，后续保存只累加未读数，不再自动展开面板，直到手动点开。
+        private bool suppressAutoOpen;
+        private readonly string persistPath;
+        private const int MaxItems = 50;
 
-        public IReadOnlyList<NotificationItem> Items => items;
-        public event Action Changed;
+        public ObservableCollection<NotificationItem> Items { get; } = new ObservableCollection<NotificationItem>();
 
-        public int UnreadCount => items.Count(i => !i.IsRead);
-        public bool IsOpen { get; private set; }
-
-        // 用户在面板上点过「收起」后，后续保存只累加未读数，不再自动展开面板；
-        // 手动点击铃铛仍然可以打开面板。再次选择「恢复自动弹出」后才恢复自动展开。
-        public bool AutoPanelCollapsed { get; private set; }
-
-        public NotificationItem Add(string kind)
+        public int UnreadCount
         {
-            (string title, string detail) = Describe(kind);
-            var item = new NotificationItem
-            {
-                Id = ++nextId,
-                Title = title,
-                Detail = detail,
-                Time = DateTime.Now.ToString("HH:mm"),
-                IsRead = false
-            };
-            items.Insert(0, item);
-            // 未被手动收起时，新通知自动展开面板；收起后仅累加未读数。
-            if (!AutoPanelCollapsed) IsOpen = true;
-            Changed?.Invoke();
-            return item;
+            get { return unread; }
+            private set { unread = value; Changed(nameof(UnreadCount)); Changed(nameof(HasUnread)); }
+        }
+        public bool HasUnread { get { return unread > 0; } }
+        public bool PanelOpen
+        {
+            get { return panelOpen; }
+            private set { panelOpen = value; Changed(nameof(PanelOpen)); }
         }
 
-        private static (string title, string detail) Describe(string kind)
+        public NotificationCenter() { }
+
+        public NotificationCenter(string persistPath)
         {
-            switch (kind)
-            {
-                case "暂存": return ("已暂存", "内容已临时保存到当前会话");
-                case "另存": return ("已另存为", "副本已保存到所选位置");
-                default: return ("保存成功", "配置已写入本地");
-            }
+            this.persistPath = persistPath;
+            Load();
         }
 
-        public void MarkAllRead()
+        public void Add(string title, string message)
         {
-            foreach (NotificationItem item in items) item.IsRead = true;
-            Changed?.Invoke();
+            Items.Insert(0, new NotificationItem(title, message));
+            UnreadCount++;
+            if (!suppressAutoOpen) PanelOpen = true;
+            Trim(); Save();
         }
 
-        // 收起面板并记住该状态：之后保存不再自动展开。
-        public void CollapsePanel()
+        public void OpenPanel()
         {
-            AutoPanelCollapsed = true;
-            IsOpen = false;
-            Changed?.Invoke();
-        }
-
-        // 恢复新通知自动弹出面板。
-        public void RestoreAutoExpand()
-        {
-            AutoPanelCollapsed = false;
-            Changed?.Invoke();
-        }
-
-        public void ToggleOpen()
-        {
-            IsOpen = !IsOpen;
-            Changed?.Invoke();
+            suppressAutoOpen = false;
+            PanelOpen = true;
         }
 
         public void ClosePanel()
         {
-            IsOpen = false;
-            Changed?.Invoke();
+            suppressAutoOpen = true;
+            PanelOpen = false;
         }
+
+        public void TogglePanel()
+        {
+            if (PanelOpen) ClosePanel();
+            else OpenPanel();
+        }
+
+        public void MarkAllRead()
+        {
+            foreach (var item in Items) item.IsRead = true;
+            UnreadCount = 0;
+            Save();
+        }
+
+        public void Clear()
+        {
+            Items.Clear();
+            UnreadCount = 0;
+            Save();
+        }
+
+        private void Trim()
+        {
+            while (Items.Count > MaxItems) Items.RemoveAt(Items.Count - 1);
+        }
+
+        private void RecountUnread()
+        {
+            UnreadCount = Items.Count(i => !i.IsRead);
+        }
+
+        private void Load()
+        {
+            if (string.IsNullOrEmpty(persistPath) || !File.Exists(persistPath)) return;
+            try
+            {
+                XElement root = XElement.Load(persistPath);
+                foreach (var el in root.Elements("Item"))
+                {
+                    string title = (string)el.Attribute("Title") ?? "";
+                    string message = (string)el.Attribute("Message") ?? "";
+                    DateTime time;
+                    if (!DateTime.TryParse((string)el.Attribute("Time"), out time)) time = DateTime.Now;
+                    bool isRead = (string)el.Attribute("IsRead") == "true";
+                    Items.Add(new NotificationItem(title, message, time, isRead));
+                }
+                RecountUnread();
+            }
+            catch { /* 持久化损坏时按空通知列表启动，不影响主流程。 */ }
+        }
+
+        private void Save()
+        {
+            if (string.IsNullOrEmpty(persistPath)) return;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(persistPath));
+                XElement root = new XElement("Notifications");
+                foreach (var item in Items)
+                {
+                    root.Add(new XElement("Item",
+                        new XAttribute("Title", item.Title),
+                        new XAttribute("Message", item.Message),
+                        new XAttribute("Time", item.Time.ToString("o")),
+                        new XAttribute("IsRead", item.IsRead ? "true" : "false")));
+                }
+                string temporary = persistPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                root.Save(temporary);
+                if (File.Exists(persistPath)) File.Replace(temporary, persistPath, null);
+                else File.Move(temporary, persistPath);
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+            catch { /* 保存失败不打断通知展示。 */ }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void Changed(string name) { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)); }
     }
 }

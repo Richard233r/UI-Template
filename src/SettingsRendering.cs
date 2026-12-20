@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,30 +9,13 @@ using MessageBox = System.Windows.MessageBox;
 
 namespace UiTemplate
 {
-    // Settings cards built from Fluent cards, expanders, toggles and buttons.
-    // Network proxy and storage sections are intentionally absent from this build.
+    // Application settings using WPF-UI controls.
     public sealed partial class SettingsController
     {
-        // The settings page only ever shows the file name of the chosen background: no folder,
-        // no drive, no long path, whatever the saved value looks like.
-        internal static string ShortImageName(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path)) return "";
-            string trimmed = path.Trim().Trim('"').Trim(' ', '\t');
-            while (trimmed.EndsWith("\\") || trimmed.EndsWith("/")) trimmed = trimmed.Substring(0, trimmed.Length - 1);
-            string name = Path.GetFileName(trimmed);
-            if (string.IsNullOrEmpty(name))
-            {
-                string[] segments = trimmed.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
-                name = segments.Length > 0 ? segments[segments.Length - 1] : "";
-            }
-            return name;
-        }
-
         private System.Windows.Controls.TextBlock Text(string value, bool secondary)
         {
             var text = new System.Windows.Controls.TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
-            text.Foreground = secondary ? (Brush)Application.Current.Resources["Ink3Brush"] : (Brush)Application.Current.Resources["InkBrush"];
+            text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, secondary ? "TextFillColorTertiaryBrush" : "TextFillColorPrimaryBrush");
             if (secondary) { text.FontSize = 12; text.Margin = new Thickness(0, 4, 0, 0); }
             return text;
         }
@@ -48,9 +31,9 @@ namespace UiTemplate
             if (element != null) element.Margin = new Thickness(16, 0, 36, 0);
             content.Children.Add(new CardControl { Margin = new Thickness(0, 0, 0, 12), Header = Header(title, description), Icon = new SymbolIcon(symbol), Content = control });
         }
-        private ToggleButton Switch(bool value, Action<bool> changed)
+        private ToggleSwitch Switch(bool value, Action<bool> changed)
         {
-            var toggle = new ToggleButton { Style = (Style)Application.Current.Resources["GlassSwitch"], IsChecked = value, VerticalAlignment = VerticalAlignment.Center };
+            var toggle = new ToggleSwitch { IsChecked = value, VerticalAlignment = VerticalAlignment.Center };
             toggle.Checked += delegate { if (!loading) changed(true); };
             toggle.Unchecked += delegate { if (!loading) changed(false); }; return toggle;
         }
@@ -80,9 +63,12 @@ namespace UiTemplate
             loading = true; content.Children.Clear(); SectionCount = 0;
             content.Margin = (Thickness)Application.Current.FindResource("PagePadding");
             Heading(L("软件设置", "Software settings"));
-            ComboBox language = Combo(new[] { "简体中文", "English" }, new[] { "zh-CN", "en-US" }, settings.Language, delegate(string mode) { settings.Language = mode; Save(); translateNavigation(mode); Render(); }); language.Width = 200;
-            OriginalCard(L("软件UI语言", "UI Language"), "UI Language", language, SymbolRegular.Globe24);
-
+            var language = Combo(new[] { "简体中文", "English" }, new[] { "zh-CN", "en-US" }, settings.Language, delegate(string code)
+            {
+                settings.Language = code; Save(); translateNavigation(code); Render();
+            });
+            language.Width = 200;
+            OriginalCard(L("界面语言", "Interface language"), L("切换软件界面语言", "Change the application language"), language, SymbolRegular.LocalLanguage24);
             StackPanel backgroundBody = new StackPanel();
             var backgroundExpander = OriginalExpander(L("主窗口自定义背景", "Custom window background"), L("使用本地图片装饰软件主窗口，可调整透明度和填充方式", "Use a local image and adjust opacity and scaling"), SymbolRegular.Image24, backgroundBody);
             backgroundExpander.IsExpanded = true;
@@ -101,40 +87,28 @@ namespace UiTemplate
             var clear = FluentButton(L("清除", "Clear"), delegate { settings.ImagePath = ""; settings.BackgroundEnabled = false; Save(); ApplyBackground(); Render(); }); clear.Margin = new Thickness(8, 0, 0, 0); imageButtons.Children.Add(clear);
             backgroundBody.Children.Add(Row(L("启用背景图片", "Enable background image"), L("背景图层独立于文字与控件", "Background opacity does not affect text or controls"), Switch(settings.BackgroundEnabled, delegate(bool enabled) { settings.BackgroundEnabled = enabled; Save(); ApplyBackground(); })));
             Divider(backgroundBody);
-            backgroundBody.Children.Add(Row(L("背景图片", "Background image"), L("支持常见图像格式", "Supports common image formats"), imageButtons));
-            // Only the file name is shown as a plain, non-editable label: the full path stays
-            // in the settings file, never on screen, and the name itself cannot be edited here.
-            string imageName = ShortImageName(settings.ImagePath);
-            bool hasName = imageName.Length > 0;
-            var imagePath = new System.Windows.Controls.TextBlock
+            pathAndButtons.Children.Add(imageButtons);
+            if (!String.IsNullOrEmpty(settings.ImagePath))
             {
-                Text = hasName ? imageName : L("尚未选择背景图片", "No background image selected"),
-                Tag = "BackgroundImageName",
-                ToolTip = hasName ? imageName : null,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(16, 0, 40, 16)
-            };
-            imagePath.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, hasName ? "TextFillColorPrimaryBrush" : "TextFillColorTertiaryBrush");
-            backgroundBody.Children.Add(imagePath);
+                var fileName = Text(Path.GetFileName(settings.ImagePath), true);
+                fileName.MaxWidth = 220; fileName.TextWrapping = TextWrapping.NoWrap;
+                fileName.TextTrimming = TextTrimming.CharacterEllipsis;
+                pathAndButtons.Children.Add(fileName);
+            }
+            backgroundBody.Children.Add(Row(L("背景图片", "Background image"), L("支持常见图像格式", "Supports common image formats"), pathAndButtons));
             if (imageError != "") backgroundBody.Children.Add(Text(L("背景图片不可用，请重新选择。", "Background image unavailable. Choose it again."), true));
             Divider(backgroundBody);
             Grid opacityPanel = new Grid { Width = 200 }; opacityPanel.ColumnDefinitions.Add(new ColumnDefinition()); opacityPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
-            var slider = new Slider
-            {
-                Minimum = 0,
-                Maximum = 1,
-                Value = settings.Opacity,
-                SmallChange = 0.01,
-                LargeChange = 0.05,
-                IsMoveToPointEnabled = false,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
+            var slider = new Slider { Minimum = 0, Maximum = 1, Value = settings.Opacity, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             var percent = Text(settings.Opacity.ToString("P0"), false); Grid.SetColumn(percent, 1); opacityPanel.Children.Add(slider); opacityPanel.Children.Add(percent);
             slider.ValueChanged += delegate { if (!loading) { settings.Opacity = slider.Value; percent.Text = settings.Opacity.ToString("P0"); background.Opacity = settings.Opacity; } };
-            // DragCompleted covers thumb dragging; the left-button-up handler persists track/button steps.
-            slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(delegate { Save(); }));
-            slider.PreviewMouseLeftButtonUp += delegate { Save(); };
+            slider.PreviewMouseLeftButtonDown += delegate(object source, System.Windows.Input.MouseButtonEventArgs click)
+            {
+                DependencyObject element = click.OriginalSource as DependencyObject;
+                while (element != null && !(element is Thumb)) element = System.Windows.Media.VisualTreeHelper.GetParent(element);
+                if (element == null) click.Handled = true;
+            };
+            slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(delegate { Save(); })); slider.LostKeyboardFocus += delegate { Save(); };
             backgroundBody.Children.Add(Row(L("背景不透明度", "Background opacity"), L("数值越低，背景越淡，界面文字越清晰", "A lower value makes the background fainter"), opacityPanel));
             Divider(backgroundBody);
             var scaling = Combo(new[] { L("填充", "Fill"), L("等比填充", "Uniform to fill"), L("等比适应", "Uniform"), L("原始尺寸", "Original size") }, new[] { "Fill", "UniformToFill", "Uniform", "None" }, settings.Stretch, delegate(string mode) { settings.Stretch = mode; Save(); ApplyBackground(); }); scaling.Width = 200;
@@ -142,8 +116,8 @@ namespace UiTemplate
 
             OriginalCard(L("退出时最小化到系统托盘", "Minimize to tray on close"), L("启用后关闭窗口继续运行，右键托盘图标退出", "Close to hide; right-click the tray icon to exit"), Switch(settings.ExitToTray, delegate(bool enabled) { settings.ExitToTray = enabled; Save(); }), SymbolRegular.WindowApps24);
             Heading(L("帮助", "Help"));
-            OriginalCard(L("更新日志", "Changelog"), L("当前版本 " + AppVersion.Label(false), "Current version: " + AppVersion.Label(true)), FluentButton(L("查看更新日志", "View changelog"), delegate { ChangelogDialog.Show(window, settings.Language); }), SymbolRegular.DocumentBulletList24);
-            OriginalCard(L("关于UI模板", "About UI Template"), L("查看作者资料、项目概况与许可证信息", "Author, overview and license information"), FluentButton(L("查看", "View"), delegate { ChangelogDialog.ShowAbout(window, settings.Language); }), SymbolRegular.Info24);
+            OriginalCard(L("版本更新", "Updates"), L("当前 ", "Version ") + ProductInfo.VersionLabel(false) + L(" · 查看本次及历史版本改动", " · current and previous changes"), FluentButton(L("更新日志", "Changelog"), delegate { ChangelogDialog.Show(window); }), SymbolRegular.ArrowDownload24);
+            OriginalCard(L("关于", "About ") + ProductInfo.Name, L("查看项目、文档等信息", "Project and license information"), FluentButton(L("查看", "View"), delegate { ChangelogDialog.ShowAbout(window); }), SymbolRegular.Info24);
             loading = false;
         }
     }
