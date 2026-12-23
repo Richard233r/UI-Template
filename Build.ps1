@@ -7,7 +7,8 @@ if([string]::IsNullOrEmpty($Version)){ $Version='3.0' }
 $verParts = $Version.Split('.')
 $major = $verParts[0]
 $minor = if($verParts.Length -ge 2){ $verParts[1] } else { '0' }
-$assemblyVersion = "$major.$minor.0.0"
+$patch = if($verParts.Length -ge 3){ $verParts[2] } else { '0' }
+$assemblyVersion = "$major.$minor.$patch.0"
 $productName = 'UI模板3.0'
 $assemblyName = $productName
 $outputDir = $OutputDirectory
@@ -37,9 +38,9 @@ foreach($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -F
 }
 foreach($file in @('MainWindow.xaml','Resources.xaml')){ $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',Template.' + $file }
 foreach($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml'){ $compilerArgs += '/resource:' + $page.FullName + ',Template.Pages.' + $page.Name }
-foreach($file in @('Bootstrap.cs','ProductInfo.cs','App.cs','StartController.cs','NavigationCustomization.cs','SettingsController.cs','SettingsRendering.cs','ChangelogDialog.cs','NotificationCenter.cs','NotificationsController.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')){ $compilerArgs += Join-Path $sourceDir $file }
+foreach($file in @('Bootstrap.cs','InstanceGuard.cs','ProductInfo.cs','App.cs','StartController.cs','NavigationCustomization.cs','SettingsController.cs','SettingsRendering.cs','ChangelogDialog.cs','NotificationCenter.cs','NotificationsController.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')){ $compilerArgs += Join-Path $sourceDir $file }
 $assemblyInfo = Join-Path $buildDir ($assemblyName + '.AssemblyInfo.cs')
-[IO.File]::WriteAllText($assemblyInfo,('[assembly:System.Reflection.AssemblyTitle("'+$productName+'")]'+[Environment]::NewLine+'[assembly:System.Reflection.AssemblyVersion("'+$assemblyVersion+'")]'+[Environment]::NewLine+'[assembly:System.Reflection.AssemblyFileVersion("'+$assemblyVersion+'")]'),[Text.Encoding]::UTF8)
+[IO.File]::WriteAllText($assemblyInfo,('[assembly:System.Reflection.AssemblyTitle("'+$productName+'")]'+[Environment]::NewLine+'[assembly:System.Reflection.AssemblyProduct("UiTemplate")]'+[Environment]::NewLine+'[assembly:System.Reflection.AssemblyVersion("'+$assemblyVersion+'")]'+[Environment]::NewLine+'[assembly:System.Reflection.AssemblyFileVersion("'+$assemblyVersion+'")]'),[Text.Encoding]::UTF8)
 $compilerArgs += $assemblyInfo
 if($PrepareResourcesOnly){ return }
 try {

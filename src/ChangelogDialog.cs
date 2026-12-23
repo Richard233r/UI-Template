@@ -78,7 +78,10 @@ namespace UiTemplate
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
 
-            AddEntry(panel, ProductInfo.Name, "2026-12-20", true,
+            AddEntry(panel, "v3.0.1", "2026-12-23", true,
+                "单实例运行：同一版本重复打开时不再另开新窗口，而是直接前置聚焦已打开的窗口，新进程自动退出。",
+                "版本顶替：启动时若检测到更低版本的旧实例在运行，会自动关闭旧版本并由当前新版本接管；已有同版本或更高版本在运行时，则激活已有窗口。");
+            AddEntry(panel, ProductInfo.Name, "2026-12-20", false,
                 "纯 WPF 界面骨架，Fluent 深色风格；仅保留主页、设置与通知外壳，不含任何模组翻译、物品查看或数据加载逻辑。",
                 "侧边栏仅保留主页与设置两个入口；通知铃与独立通知页作为空态模板框架保留，可自行接入通知来源。",
                 "主页内容区为静态占位骨架，可在此自行扩展业务内容。");

@@ -11,6 +11,8 @@ namespace UiTemplate
         public static int Main(string[] args)
         {
             AppDomain.CurrentDomain.AssemblyResolve += Resolve;
+            int guard = InstanceGuard.Check(args);
+            if (guard != 0) return guard;
             try { return Entry.Run(args); }
             catch (Exception ex)
             {
